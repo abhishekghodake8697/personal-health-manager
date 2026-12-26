@@ -425,7 +425,9 @@ function getStepSourceLabel(
   source: StepSource | undefined,
   healthStatus: StepsAvailabilityState,
 ): string {
-  if (source === 'health_connect') return 'Synced from Health Connect';
+  if (source === 'health_connect') {
+    return 'Synced with Health Connect & live sensor';
+  }
   if (source === 'manual') return 'Manual entry';
   if (healthStatus === 'permission_required') {
     return 'Health Connect permission required';
@@ -433,6 +435,6 @@ function getStepSourceLabel(
   if (healthStatus === 'unavailable') {
     return 'Health Connect unavailable — use manual fallback';
   }
-  if (healthStatus === 'granted') return 'Ready to sync from Health Connect';
+  if (healthStatus === 'granted') return 'Live sync active (Health Connect)';
   return 'Syncing on open and resume';
 }

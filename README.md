@@ -14,7 +14,7 @@ A personal, single-user weight, calorie, and step tracker built with Next.js (Ap
 1. **Calculations** (`src/lib/calculations.ts`, `src/lib/calculations.test.ts`): Pure functions for 7-day trend weight, Mifflin-St Jeor initial maintenance, adaptive 14–28 day maintenance (`average intake - trend weight change * 7700 / days`, excluding unlogged days and keeping prior estimates on sparse data), safety floors, >1% rate warnings, and goal projections.
 2. **Screens** (`src/components/screens/TodayScreen.tsx`, `LogScreen.tsx`, `ProgressScreen.tsx`, `GoalScreen.tsx`): Dark glass mobile UI with bottom navigation (`src/components/BottomNav.tsx`).
 3. **Storage & Sync** (`src/lib/storage.ts`, `src/lib/githubSync.ts`, `src/lib/githubSync.test.ts`): Local-first storage (`localStorage` + `@capacitor/preferences`), offline sync queue, SHA-verified GitHub Contents API updates for `profile.json` and `data/YYYY-MM.json`, and 409/422 conflict re-fetch + merge by entry ID & timestamp (keeping deletions).
-4. **Steps** (`src/lib/steps.ts`, `src/lib/steps.test.ts`): `@capgo/capacitor-health` integration reading deduplicated daily step totals from Android Health Connect on open and resume, plus manual step fallback.
+4. **Steps** (`src/lib/steps.ts`, `src/lib/steps.test.ts`, `android/app/src/main/java/com/personal/healthtracker/RealtimeStepsPlugin.java`): `@capgo/capacitor-health` integration reading deduplicated daily step totals from Android Health Connect (today + past days) synced on open, resume, and foreground polling, combined with a native Android `Sensor.TYPE_STEP_COUNTER` listener (`ACTIVITY_RECOGNITION`) for real-time step updates without double-counting, plus manual step fallback.
 5. **Animations** (`src/components/ui/GlassCard.tsx`, `ProgressBar.tsx`, `AnimatedNumber.tsx`, `src/app/page.tsx`): GPU-friendly Framer Motion transforms (`scaleX` progress bars, count-ups, page transitions, button presses) honoring `prefers-reduced-motion`.
 
 ---
@@ -49,6 +49,7 @@ Android Health Connect integration uses `@capgo/capacitor-health` (`READ_STEPS` 
 
 - Minimum Android SDK is configured as **`minSdkVersion = 26`** (Android 8.0) in `android/variables.gradle`.
 - Permissions declared in `android/app/src/main/AndroidManifest.xml`:
+  - `android.permission.ACTIVITY_RECOGNITION` (live hardware step counter updates while the app is open)
   - `android.permission.health.READ_STEPS`
   - `android.permission.health.READ_HEALTH_DATA_HISTORY`
 - The rationale & Android 14+ permission usage activities are registered automatically by `@capgo/capacitor-health`, and load the local privacy policy page bundled from `public/privacypolicy.html` (`file:///android_asset/public/privacypolicy.html`).

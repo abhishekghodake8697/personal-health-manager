@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AggregatedSample } from '@capgo/capacitor-health';
+import type { AggregatedSample, HealthSample } from '@capgo/capacitor-health';
 import {
   mapAggregatedSamplesToDailySteps,
   mergeSyncedStepsWithExisting,
+  sumTodaySamplesWithoutDoubleCount,
 } from '@/lib/steps';
 import { StepEntry } from '@/types/tracker';
 
@@ -60,5 +61,36 @@ describe('Health Connect steps mapping & manual fallback preservation', () => {
     );
     expect(updated?.steps).toBe(6420);
     expect(updated?.source).toBe('health_connect');
+  });
+
+  it('sums raw step samples per source without double-counting multiple sources', () => {
+    const samples: HealthSample[] = [
+      {
+        dataType: 'steps',
+        value: 3000,
+        unit: 'count',
+        startDate: '2026-12-27T08:00:00Z',
+        endDate: '2026-12-27T09:00:00Z',
+        sourceId: 'com.google.android.apps.fitness',
+      },
+      {
+        dataType: 'steps',
+        value: 3420,
+        unit: 'count',
+        startDate: '2026-12-27T09:00:00Z',
+        endDate: '2026-12-27T12:00:00Z',
+        sourceId: 'com.google.android.apps.fitness',
+      },
+      {
+        dataType: 'steps',
+        value: 5200,
+        unit: 'count',
+        startDate: '2026-12-27T08:00:00Z',
+        endDate: '2026-12-27T12:00:00Z',
+        sourceId: 'com.sec.android.app.shealth',
+      },
+    ];
+
+    expect(sumTodaySamplesWithoutDoubleCount(samples)).toBe(6420);
   });
 });

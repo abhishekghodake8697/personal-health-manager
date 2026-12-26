@@ -16,10 +16,12 @@ import {
   pullRemoteState,
 } from '@/lib/githubSync';
 import {
+  anchorHealthConnectTodaySteps,
   fetchHealthConnectSteps,
-  requestStepsPermission,
-  StepsAvailabilityState,
   mergeSyncedStepsWithExisting,
+  requestStepsPermission,
+  startRealtimeStepUpdates,
+  StepsAvailabilityState,
 } from '@/lib/steps';
 import {
   DEFAULT_PROFILE,
@@ -43,6 +45,10 @@ import {
   TabId,
   UserProfile,
 } from '@/types/tracker';
+
+const FOREGROUND_HC_POLL_MS = 20_000;
+const REALTIME_STEP_SYNC_DELTA = 150;
+const REALTIME_STEP_SYNC_INTERVAL_MS = 5 * 60_000;
 
 function generateId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -77,8 +83,14 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   const [isSyncingSteps, setIsSyncingSteps] = useState(false);
 
   const syncLockRef = useRef<Promise<void> | null>(null);
+  const stepsSyncLockRef = useRef<Promise<void> | null>(null);
   const activeTabRef = useRef<TabId>(activeTab);
   activeTabRef.current = activeTab;
+
+  const lastStepPushRef = useRef<{ steps: number; atMs: number }>({
+    steps: 0,
+    atMs: 0,
+  });
 
   const updateState = useCallback(
     (updater: (prev: LocalTrackerState) => LocalTrackerState) => {
@@ -175,9 +187,10 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
             (err instanceof TypeError && /fetch|network/i.test(err.message));
 
           setSyncStatus({
-            state: isOffline || stateRef.current.queue.length > 0
-              ? 'offline_queued'
-              : 'error',
+            state:
+              isOffline || stateRef.current.queue.length > 0
+                ? 'offline_queued'
+                : 'error',
             pendingCount: stateRef.current.queue.length,
             lastSyncedAt: stateRef.current.lastSyncedAt,
             errorMessage:
@@ -195,7 +208,10 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   );
 
   const persistAndQueueMonth = useCallback(
-    async (monthData: MonthDataFile) => {
+    async (
+      monthData: MonthDataFile,
+      options?: { skipRemotePush?: boolean },
+    ) => {
       const nextQueue = enqueueSyncItem(stateRef.current.queue, {
         id: `month:${monthData.month}`,
         kind: 'month',
@@ -213,65 +229,149 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
         saveQueueLocally(nextQueue),
       ]);
 
-      void runGitHubSync();
+      if (!options?.skipRemotePush) {
+        void runGitHubSync();
+      }
     },
     [runGitHubSync, updateState],
   );
 
-  const syncSteps = useCallback(
-    async (requestIfNeeded: boolean) => {
-      setIsSyncingSteps(true);
-      try {
-        const res = await fetchHealthConnectSteps({
-          daysBack: 30,
-          now: new Date(),
-          requestIfNeeded,
-        });
-        setHealthStatus(res.status);
+  const applyRealtimeStepUpdate = useCallback(
+    async (date: string, liveSteps: number) => {
+      const monthKey = getMonthKey(date);
+      const baseMonth = ensureMonthInMap(stateRef.current.months, monthKey);
+      const existing = baseMonth.stepEntries.find((e) => e.date === date);
 
-        if (res.samples.length === 0) return;
-
-        const nowIso = new Date().toISOString();
-        const touchedMonths = new Map<string, MonthDataFile>();
-
-        for (const sample of res.samples) {
-          const monthKey = getMonthKey(sample.date);
-          const baseMonth =
-            touchedMonths.get(monthKey) ??
-            ensureMonthInMap(stateRef.current.months, monthKey);
-          const existing = baseMonth.stepEntries.find(
-            (e) => e.date === sample.date,
-          );
-          const mergedEntry = mergeSyncedStepsWithExisting(
-            existing,
-            sample,
-            nowIso,
-          );
-          if (!mergedEntry) continue;
-
-          const filtered = baseMonth.stepEntries.filter(
-            (e) => e.date !== sample.date,
-          );
-          touchedMonths.set(monthKey, {
-            ...baseMonth,
-            updatedAt: nowIso,
-            stepEntries: [...filtered, mergedEntry],
-          });
-        }
-
-        for (const monthData of touchedMonths.values()) {
-          await persistAndQueueMonth(monthData);
-        }
-      } finally {
-        setIsSyncingSteps(false);
+      if (existing?.source === 'manual' && !existing.deletedAt && liveSteps <= 0) {
+        return;
       }
+      if (existing && !existing.deletedAt && existing.steps === liveSteps) {
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const filtered = baseMonth.stepEntries.filter((e) => e.date !== date);
+      const nextEntry: StepEntry = {
+        id: `steps:${date}`,
+        date,
+        steps: Math.max(0, Math.round(liveSteps)),
+        source: 'health_connect',
+        updatedAt: nowIso,
+      };
+      const nextMonth: MonthDataFile = {
+        ...baseMonth,
+        updatedAt: nowIso,
+        stepEntries: [...filtered, nextEntry],
+      };
+
+      const nowMs = Date.now();
+      const shouldPushNow =
+        Math.abs(liveSteps - lastStepPushRef.current.steps) >=
+          REALTIME_STEP_SYNC_DELTA ||
+        nowMs - lastStepPushRef.current.atMs >= REALTIME_STEP_SYNC_INTERVAL_MS;
+
+      if (shouldPushNow) {
+        lastStepPushRef.current = { steps: liveSteps, atMs: nowMs };
+        await persistAndQueueMonth(nextMonth);
+      } else {
+        // Save locally immediately; queue without hammering GitHub on every single step
+        const nextQueue = enqueueSyncItem(stateRef.current.queue, {
+          id: `month:${nextMonth.month}`,
+          kind: 'month',
+          month: nextMonth.month,
+        });
+        updateState((prev) => ({
+          ...prev,
+          months: { ...prev.months, [nextMonth.month]: nextMonth },
+          queue: nextQueue,
+        }));
+        await Promise.all([
+          saveMonthLocally(nextMonth),
+          saveQueueLocally(nextQueue),
+        ]);
+      }
+    },
+    [persistAndQueueMonth, updateState],
+  );
+
+  const syncSteps = useCallback(
+    async (options?: { requestIfNeeded?: boolean; todayOnly?: boolean }) => {
+      if (stepsSyncLockRef.current) {
+        await stepsSyncLockRef.current;
+        return;
+      }
+
+      const task = (async () => {
+        setIsSyncingSteps(true);
+        try {
+          const now = new Date();
+          const currentTodayKey = getLocalTodayKey(now);
+          const res = await fetchHealthConnectSteps({
+            daysBack: 30,
+            todayOnly: options?.todayOnly ?? false,
+            now,
+            requestIfNeeded: options?.requestIfNeeded ?? false,
+          });
+          setHealthStatus(res.status);
+
+          if (res.samples.length === 0) return;
+
+          const nowIso = now.toISOString();
+          const touchedMonths = new Map<string, MonthDataFile>();
+
+          for (const sample of res.samples) {
+            let finalSteps = sample.steps;
+            if (sample.date === currentTodayKey) {
+              finalSteps = await anchorHealthConnectTodaySteps(
+                sample.date,
+                sample.steps,
+              );
+            }
+
+            const monthKey = getMonthKey(sample.date);
+            const baseMonth =
+              touchedMonths.get(monthKey) ??
+              ensureMonthInMap(stateRef.current.months, monthKey);
+            const existing = baseMonth.stepEntries.find(
+              (e) => e.date === sample.date,
+            );
+            const mergedEntry = mergeSyncedStepsWithExisting(
+              existing,
+              { date: sample.date, steps: finalSteps },
+              nowIso,
+            );
+            if (!mergedEntry) continue;
+
+            const filtered = baseMonth.stepEntries.filter(
+              (e) => e.date !== sample.date,
+            );
+            touchedMonths.set(monthKey, {
+              ...baseMonth,
+              updatedAt: nowIso,
+              stepEntries: [...filtered, mergedEntry],
+            });
+          }
+
+          for (const monthData of touchedMonths.values()) {
+            await persistAndQueueMonth(monthData);
+          }
+        } finally {
+          setIsSyncingSteps(false);
+        }
+      })();
+
+      stepsSyncLockRef.current = task.finally(() => {
+        stepsSyncLockRef.current = null;
+      });
+      await stepsSyncLockRef.current;
     },
     [persistAndQueueMonth],
   );
 
-  // Initial hydration + open sync (GitHub + Health Connect)
+  // Initial hydration + open sync (GitHub + Health Connect + live step sensor)
   useEffect(() => {
     let active = true;
+    let stopRealtime: (() => Promise<void>) | undefined;
 
     async function init() {
       const local = await loadLocalState();
@@ -293,18 +393,50 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
 
       await Promise.all([
         runGitHubSync({ pullRemote: true }),
-        syncSteps(true),
+        syncSteps({ requestIfNeeded: true, todayOnly: false }),
       ]);
+
+      if (!active) return;
+
+      const realtime = await startRealtimeStepUpdates(
+        (event) => {
+          void applyRealtimeStepUpdate(event.date, event.steps);
+        },
+        { requestPermission: true },
+      );
+      stopRealtime = realtime.stop;
+      if (realtime.initialEvent && realtime.initialEvent.steps > 0) {
+        void applyRealtimeStepUpdate(
+          realtime.initialEvent.date,
+          realtime.initialEvent.steps,
+        );
+      }
     }
 
     void init();
 
     return () => {
       active = false;
+      void stopRealtime?.();
     };
-  }, [githubConfig, runGitHubSync, syncSteps]);
+  }, [applyRealtimeStepUpdate, githubConfig, runGitHubSync, syncSteps]);
 
-  // Sync on app resume, window focus/visibility, online recovery, and handle Android back button
+  // Periodic foreground Health Connect polling while active
+  useEffect(() => {
+    if (!hydrated || healthStatus !== 'granted') return;
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncSteps({ requestIfNeeded: false, todayOnly: true });
+      }
+    }, FOREGROUND_HC_POLL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [hydrated, healthStatus, syncSteps]);
+
+  // Sync on app resume, window visibility, online recovery, and Android back button
   useEffect(() => {
     const handleResume = () => {
       const freshToday = getLocalTodayKey();
@@ -314,13 +446,16 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
         }
         return freshToday;
       });
-      void syncSteps(false);
+      void syncSteps({ requestIfNeeded: false, todayOnly: false });
       void runGitHubSync({ pullRemote: true });
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         handleResume();
+      } else {
+        // Flush any pending live step updates when going to background
+        void runGitHubSync();
       }
     };
 
@@ -338,6 +473,8 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
       void CapApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
           handleResume();
+        } else {
+          void runGitHubSync();
         }
       }).then((h) => {
         appStateHandle = h;
@@ -388,7 +525,13 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
       setState(stateRef.current);
       void saveProfileLocally(nextProfile);
     }
-  }, [hydrated, flatEntries.calorieEntries, flatEntries.weightEntries, state.profile, todayDate]);
+  }, [
+    hydrated,
+    flatEntries.calorieEntries,
+    flatEntries.weightEntries,
+    state.profile,
+    todayDate,
+  ]);
 
   const todaySummary = useMemo(
     () =>
@@ -436,7 +579,6 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
 
       await persistAndQueueMonth(nextMonth);
 
-      // Keep profile.currentWeightKg synced with today's/latest weigh-in
       if (date >= todayDate) {
         const nextProfile: UserProfile = {
           ...stateRef.current.profile,
@@ -578,7 +720,7 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     const nextStatus = await requestStepsPermission();
     setHealthStatus(nextStatus);
     if (nextStatus === 'granted') {
-      await syncSteps(false);
+      await syncSteps({ requestIfNeeded: false, todayOnly: false });
     }
   }, [syncSteps]);
 
@@ -619,7 +761,7 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     saveManualSteps,
     saveProfile,
     requestStepsPermission: handleRequestStepsPermission,
-    syncSteps: () => syncSteps(false),
+    syncSteps: () => syncSteps({ requestIfNeeded: true, todayOnly: false }),
     retrySync: () => runGitHubSync({ pullRemote: true }),
   };
 }
