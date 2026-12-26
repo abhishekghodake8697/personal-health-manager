@@ -23,7 +23,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
       aria-label="Primary navigation"
       className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-4 pb-[max(16px,env(safe-area-inset-bottom))]"
     >
-      <div className="glass-dock grid grid-cols-4 items-center rounded-[22px] p-1.5">
+      <div className="glass-dock backdrop-blur-2xl grid grid-cols-4 items-center rounded-[22px] p-1.5">
         {TABS.map((tab) => {
           const isActive = tab.id === activeTab;
           return (

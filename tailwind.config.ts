@@ -8,6 +8,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Inter Variable"', 'Inter', 'sans-serif'],
+      },
       colors: {
         crimson: {
           primary: '#b91c1c',
@@ -17,8 +20,8 @@ const config: Config = {
         },
         surface: {
           base: '#08070a',
-          card: 'rgba(26, 18, 22, 0.56)',
-          input: 'rgba(13, 13, 18, 0.85)',
+          card: 'rgba(26, 18, 22, 0.45)',
+          input: 'rgba(13, 13, 18, 0.65)',
         },
       },
       borderRadius: {
@@ -26,7 +29,8 @@ const config: Config = {
         control: '14px',
       },
       boxShadow: {
-        glass: '0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+        glass:
+          '0 20px 44px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
         crimson: '0 8px 24px rgba(185, 28, 28, 0.35)',
       },
     },

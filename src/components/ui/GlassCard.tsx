@@ -21,7 +21,7 @@ export function GlassCard({ children, className = '', delay = 0 }: GlassCardProp
           ? { duration: 0 }
           : { duration: 0.28, delay, ease: [0.22, 1, 0.36, 1] }
       }
-      className={`glass-card rounded-[22px] p-5 ${className}`}
+      className={`glass-card backdrop-blur-2xl rounded-[22px] p-5 ${className}`}
     >
       {children}
     </motion.section>
