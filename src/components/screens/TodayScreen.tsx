@@ -26,15 +26,15 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
         : 'Mifflin-St Jeor';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <GlassCard delay={0}>
-        <p className="text-[14px] font-medium text-white/65">
+        <p className="text-[13px] font-medium text-white/65">
           Calories left today
         </p>
-        <div className="mt-1.5 text-[40px] font-bold leading-tight tracking-[-0.03em] text-white">
+        <div className="mt-1 text-[32px] font-bold leading-tight tracking-[-0.03em] text-white">
           <AnimatedNumber value={summary.caloriesLeftKcal} suffix=" kcal" />
         </div>
-        <p className="mt-1.5 text-[14px] text-white/65 tabular-nums">
+        <p className="mt-1 text-[13px] text-white/65 tabular-nums">
           {summary.eatenKcal.toLocaleString('en-US')} eaten of{' '}
           {summary.targetKcal.toLocaleString('en-US')} target
           {overTarget && (
@@ -46,52 +46,52 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
         <ProgressBar
           progress={calorieRatio}
           overLimit={overTarget}
-          className="mt-4"
+          className="mt-3"
           ariaLabel="Daily calorie target progress"
         />
       </GlassCard>
 
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-2 gap-2.5">
         <GlassCard delay={0.04} className="flex flex-col justify-between">
           <div>
-            <p className="text-[14px] font-medium text-white/65">Maintenance</p>
-            <div className="mt-2 text-[32px] font-bold leading-none tracking-[-0.03em] text-white">
+            <p className="text-[13px] font-medium text-white/65">Maintenance</p>
+            <div className="mt-1.5 text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
               <AnimatedNumber value={summary.maintenanceKcal} />
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-white/50">{maintenanceCaption}</p>
+          <p className="mt-2.5 text-[11px] text-white/50">{maintenanceCaption}</p>
         </GlassCard>
 
         <GlassCard delay={0.07} className="flex flex-col justify-between">
           <div>
-            <p className="text-[14px] font-medium text-white/65">
+            <p className="text-[13px] font-medium text-white/65">
               Required deficit
             </p>
-            <div className="mt-2 text-[32px] font-bold leading-none tracking-[-0.03em] text-white">
+            <div className="mt-1.5 text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
               <AnimatedNumber value={summary.effectiveDeficitKcal} />
             </div>
           </div>
           {summary.atGoalWeight ? (
-            <p className="mt-3 text-[12px] text-[#f87171]">
+            <p className="mt-2.5 text-[11px] text-[#f87171]">
               At goal · maintenance
             </p>
           ) : summary.isFloorClamped ? (
-            <p className="mt-3 text-[12px] text-[#f87171]">
+            <p className="mt-2.5 text-[11px] text-[#f87171]">
               Floor cap · {summary.achievableWeeklyLossKg} kg/wk
             </p>
           ) : (
-            <p className="mt-3 text-[13px] text-white/55 tabular-nums">
+            <p className="mt-2.5 text-[12px] text-white/55 tabular-nums">
               for {weeklyLossKg} kg/week
             </p>
           )}
         </GlassCard>
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-2 gap-2.5">
         <GlassCard delay={0.1} className="flex flex-col justify-between">
           <div>
-            <p className="text-[14px] font-medium text-white/65">Weight</p>
-            <div className="mt-2 text-[30px] font-bold leading-none tracking-[-0.03em] text-white">
+            <p className="text-[13px] font-medium text-white/65">Weight</p>
+            <div className="mt-1.5 text-[25px] font-bold leading-none tracking-[-0.03em] text-white">
               <AnimatedNumber
                 value={summary.currentWeightKg}
                 decimals={1}
@@ -99,7 +99,7 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
               />
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-white/50 tabular-nums">
+          <p className="mt-2.5 text-[11px] text-white/50 tabular-nums">
             {summary.trendWeightKg !== null
               ? `7d avg ${summary.trendWeightKg.toFixed(1)} kg`
               : 'Latest weight'}
@@ -107,16 +107,16 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
         </GlassCard>
 
         <GlassCard delay={0.13}>
-          <p className="text-[14px] font-medium text-white/65">Steps</p>
-          <div className="mt-2 text-[30px] font-bold leading-none tracking-[-0.03em] text-white">
+          <p className="text-[13px] font-medium text-white/65">Steps</p>
+          <div className="mt-1.5 text-[25px] font-bold leading-none tracking-[-0.03em] text-white">
             <AnimatedNumber value={summary.stepsToday} />
           </div>
-          <p className="mt-2 text-[13px] text-white/55 tabular-nums">
+          <p className="mt-1.5 text-[12px] text-white/55 tabular-nums">
             of {summary.stepGoal.toLocaleString('en-US')}
           </p>
           <ProgressBar
             progress={stepsRatio}
-            className="mt-3"
+            className="mt-2.5"
             ariaLabel="Daily step goal progress"
           />
         </GlassCard>
@@ -124,17 +124,17 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
 
       <GlassCard delay={0.16}>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[14px] font-medium text-white/65">
+          <p className="text-[13px] font-medium text-white/65">
             Deficit so far today
           </p>
-          <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-[#f87171]">
+          <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-[#f87171]">
             Provisional
           </span>
         </div>
-        <div className="mt-1.5 text-[36px] font-bold leading-tight tracking-[-0.03em] text-white">
+        <div className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em] text-white">
           <AnimatedNumber value={summary.actualDeficitKcal} suffix=" kcal" />
         </div>
-        <p className="mt-1 text-[13px] text-white/55">
+        <p className="mt-0.5 text-[12px] text-white/55">
           Day not finished yet · updates as you log meals
         </p>
       </GlassCard>
@@ -142,8 +142,8 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
       {(summary.exceedsOnePercentPerWeek ||
         summary.isFloorClamped ||
         summary.atGoalWeight) && (
-        <GlassCard delay={0.19} className="!py-3.5">
-          <div className="flex items-start gap-2.5 text-[13px] text-[#f87171]">
+        <GlassCard delay={0.19} className="!py-3">
+          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
             {summary.atGoalWeight ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (

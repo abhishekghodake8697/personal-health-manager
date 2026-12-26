@@ -26,7 +26,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped * 100)}
-      className={`h-[9px] w-full overflow-hidden rounded-full bg-white/[0.09] ${className}`}
+      className={`h-[7px] w-full overflow-hidden rounded-full bg-white/[0.09] ${className}`}
     >
       <motion.div
         initial={prefersReducedMotion ? { scaleX: clamped } : { scaleX: 0 }}

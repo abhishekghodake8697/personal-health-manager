@@ -132,13 +132,13 @@ export function GoalScreen({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <GlassCard delay={0} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+    <form onSubmit={handleSubmit} className="space-y-2.5">
+      <GlassCard delay={0} className="space-y-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label
               htmlFor="goal-current-weight"
-              className="mb-1.5 block text-[13px] font-medium text-white/65"
+              className="mb-1 block text-[12px] font-medium text-white/65"
             >
               Current weight (kg)
             </label>
@@ -151,14 +151,14 @@ export function GoalScreen({
               max="350"
               value={currentWeight}
               onChange={(e) => setCurrentWeight(e.target.value)}
-              className="glass-input h-[48px] w-full rounded-[14px] px-3.5 text-[17px] font-medium tabular-nums"
+              className="glass-input h-[40px] w-full rounded-[11px] px-3 text-[15px] font-medium tabular-nums"
             />
           </div>
 
           <div>
             <label
               htmlFor="goal-target-weight"
-              className="mb-1.5 block text-[13px] font-medium text-white/65"
+              className="mb-1 block text-[12px] font-medium text-white/65"
             >
               Goal weight (kg)
             </label>
@@ -171,7 +171,7 @@ export function GoalScreen({
               max="350"
               value={goalWeight}
               onChange={(e) => setGoalWeight(e.target.value)}
-              className="glass-input h-[48px] w-full rounded-[14px] px-3.5 text-[17px] font-medium tabular-nums"
+              className="glass-input h-[40px] w-full rounded-[11px] px-3 text-[15px] font-medium tabular-nums"
             />
           </div>
         </div>
@@ -179,11 +179,11 @@ export function GoalScreen({
         <div>
           <label
             htmlFor="goal-weekly-loss"
-            className="mb-1.5 block text-[13px] font-medium text-white/65"
+            className="mb-1 block text-[12px] font-medium text-white/65"
           >
             Weekly loss rate (kg/week)
           </label>
-          <div className="mb-2 grid grid-cols-4 gap-2">
+          <div className="mb-1.5 grid grid-cols-4 gap-1.5">
             {RATE_PRESETS.map((rate) => {
               const active = Number.parseFloat(weeklyLoss) === rate;
               return (
@@ -191,7 +191,7 @@ export function GoalScreen({
                   key={rate}
                   type="button"
                   onClick={() => setWeeklyLoss(String(rate))}
-                  className={`h-9 rounded-[10px] text-[13px] font-medium transition-colors tabular-nums ${
+                  className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors tabular-nums ${
                     active
                       ? 'bg-[#b91c1c] text-white'
                       : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
@@ -211,14 +211,14 @@ export function GoalScreen({
             max="2.5"
             value={weeklyLoss}
             onChange={(e) => setWeeklyLoss(e.target.value)}
-            className="glass-input h-[48px] w-full rounded-[14px] px-3.5 text-[17px] font-medium tabular-nums"
+            className="glass-input h-[40px] w-full rounded-[11px] px-3 text-[15px] font-medium tabular-nums"
           />
         </div>
 
         <div>
           <label
             htmlFor="goal-step-goal"
-            className="mb-1.5 block text-[13px] font-medium text-white/65"
+            className="mb-1 block text-[12px] font-medium text-white/65"
           >
             Daily step goal
           </label>
@@ -231,15 +231,15 @@ export function GoalScreen({
             step="500"
             value={stepGoal}
             onChange={(e) => setStepGoal(e.target.value)}
-            className="glass-input h-[48px] w-full rounded-[14px] px-3.5 text-[17px] font-medium tabular-nums"
+            className="glass-input h-[40px] w-full rounded-[11px] px-3 text-[15px] font-medium tabular-nums"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label
               htmlFor="goal-height"
-              className="mb-1.5 block text-[13px] font-medium text-white/65"
+              className="mb-1 block text-[12px] font-medium text-white/65"
             >
               Height (cm)
             </label>
@@ -251,14 +251,14 @@ export function GoalScreen({
               max="250"
               value={heightCm}
               onChange={(e) => setHeightCm(e.target.value)}
-              className="glass-input h-[48px] w-full rounded-[14px] px-3.5 text-[17px] font-medium tabular-nums"
+              className="glass-input h-[40px] w-full rounded-[11px] px-3 text-[15px] font-medium tabular-nums"
             />
           </div>
 
           <div>
             <label
               htmlFor="goal-age"
-              className="mb-1.5 block text-[13px] font-medium text-white/65"
+              className="mb-1 block text-[12px] font-medium text-white/65"
             >
               Age
             </label>
@@ -270,22 +270,22 @@ export function GoalScreen({
               max="110"
               value={age}
               onChange={(e) => setAge(e.target.value)}
-              className="glass-input h-[48px] w-full rounded-[14px] px-3.5 text-[17px] font-medium tabular-nums"
+              className="glass-input h-[40px] w-full rounded-[11px] px-3 text-[15px] font-medium tabular-nums"
             />
           </div>
         </div>
 
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-white/65">
+          <span className="mb-1 block text-[12px] font-medium text-white/65">
             Sex
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             {(['male', 'female'] as const).map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => setSex(option)}
-                className={`h-11 rounded-[12px] text-[14px] font-medium capitalize transition-colors ${
+                className={`h-9 rounded-[10px] text-[13px] font-medium capitalize transition-colors ${
                   sex === option
                     ? 'bg-[#b91c1c] text-white'
                     : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
@@ -298,16 +298,16 @@ export function GoalScreen({
         </div>
 
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-white/65">
+          <span className="mb-1 block text-[12px] font-medium text-white/65">
             Activity level
           </span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {ACTIVITY_OPTIONS.map((level) => (
               <button
                 key={level}
                 type="button"
                 onClick={() => setActivityLevel(level)}
-                className={`h-10 rounded-[11px] px-2 text-[12px] font-medium transition-colors ${
+                className={`h-8 rounded-[9px] px-2 text-[11px] font-medium transition-colors ${
                   activityLevel === level
                     ? 'bg-[#b91c1c] text-white'
                     : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
@@ -320,8 +320,8 @@ export function GoalScreen({
         </div>
       </GlassCard>
 
-      <GlassCard delay={0.05} className="space-y-2.5 !py-4">
-        <div className="flex items-center justify-between text-[13px] text-white/70 tabular-nums">
+      <GlassCard delay={0.05} className="space-y-2 !py-3">
+        <div className="flex items-center justify-between text-[12px] text-white/70 tabular-nums">
           <span>
             Maintenance: <strong className="text-white">{preview.maintenanceKcal.toLocaleString('en-US')}</strong> kcal
           </span>
@@ -331,8 +331,8 @@ export function GoalScreen({
         </div>
 
         {preview.atGoalWeight && (
-          <div className="flex items-start gap-2 text-[13px] text-[#f87171]">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               At or below goal weight — daily target automatically switches to
               maintenance.
@@ -341,8 +341,8 @@ export function GoalScreen({
         )}
 
         {preview.isFloorClamped && (
-          <div className="flex items-start gap-2 text-[13px] text-[#f87171]">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Target floored at {preview.safetyFloorKcal} kcal ({sex} safety
               floor). Achievable rate: {preview.achievableWeeklyLossKg} kg/week.
@@ -351,8 +351,8 @@ export function GoalScreen({
         )}
 
         {preview.exceedsOnePercentPerWeek && (
-          <div className="flex items-start gap-2 text-[13px] text-[#f87171]">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Warning: {draftProfile.weeklyLossKg} kg/week exceeds 1% of body
               weight per week ({preview.onePercentLimitKg} kg/week).

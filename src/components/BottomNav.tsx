@@ -21,9 +21,9 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-4 pb-[max(16px,env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[400px] px-3.5 pb-[max(12px,env(safe-area-inset-bottom))]"
     >
-      <div className="glass-dock backdrop-blur-2xl grid grid-cols-4 items-center rounded-[22px] p-1.5">
+      <div className="glass-dock backdrop-blur-2xl grid grid-cols-4 items-center rounded-[18px] p-1">
         {TABS.map((tab) => {
           const isActive = tab.id === activeTab;
           return (
@@ -33,7 +33,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
               onClick={() => onChange(tab.id)}
               whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
               aria-current={isActive ? 'page' : undefined}
-              className="relative flex min-h-[48px] items-center justify-center rounded-[16px] px-2 text-[14px] font-medium transition-colors focus:outline-none"
+              className="relative flex min-h-[40px] items-center justify-center rounded-[14px] px-2 text-[13px] font-medium transition-colors focus:outline-none"
             >
               {isActive && (
                 <motion.span
@@ -43,7 +43,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                       ? { duration: 0 }
                       : { type: 'spring', stiffness: 450, damping: 34, mass: 0.7 }
                   }
-                  className="absolute inset-0 rounded-[16px] bg-white/[0.06]"
+                  className="absolute inset-0 rounded-[14px] bg-white/[0.08]"
                 />
               )}
               <span

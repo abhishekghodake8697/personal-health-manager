@@ -141,21 +141,21 @@ export function LogScreen({
   const stepSourceLabel = getStepSourceLabel(stepEntry?.source, healthStatus);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between px-1">
-        <span className="text-[13px] font-medium text-white/55">
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between px-0.5">
+        <span className="text-[12px] font-medium text-white/55">
           Logging date
         </span>
-        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1">
+        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-1.5 py-0.5">
           <button
             type="button"
             onClick={() => onSelectDate(addDays(selectedDate, -1))}
             aria-label="Previous day"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-3.5 w-3.5" />
           </button>
-          <span className="min-w-[84px] text-center text-[13px] font-medium text-white">
+          <span className="min-w-[76px] text-center text-[12px] font-medium text-white">
             {dateLabel}
           </span>
           <button
@@ -163,18 +163,18 @@ export function LogScreen({
             onClick={() => onSelectDate(addDays(selectedDate, 1))}
             disabled={isToday}
             aria-label="Next day"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
       <GlassCard delay={0}>
-        <form onSubmit={handleWeightSubmit} className="space-y-3.5">
+        <form onSubmit={handleWeightSubmit} className="space-y-2.5">
           <label
             htmlFor="log-weight-input"
-            className="block text-[14px] font-medium text-white/65"
+            className="block text-[13px] font-medium text-white/65"
           >
             Weight (kg)
           </label>
@@ -187,7 +187,7 @@ export function LogScreen({
             max="350"
             value={weightInput}
             onChange={(e) => setWeightInput(e.target.value)}
-            className="glass-input h-[50px] w-full rounded-[14px] px-4 text-[18px] font-medium tabular-nums"
+            className="glass-input h-[42px] w-full rounded-[12px] px-3.5 text-[16px] font-medium tabular-nums"
             placeholder="84.0"
           />
           <ActionButton type="submit">
@@ -197,11 +197,11 @@ export function LogScreen({
       </GlassCard>
 
       <GlassCard delay={0.05}>
-        <form onSubmit={handleCaloriesSubmit} className="space-y-3.5">
+        <form onSubmit={handleCaloriesSubmit} className="space-y-2.5">
           <div>
             <label
               htmlFor="log-food-input"
-              className="mb-2 block text-[14px] font-medium text-white/65"
+              className="mb-1.5 block text-[13px] font-medium text-white/65"
             >
               Food (optional name)
             </label>
@@ -210,7 +210,7 @@ export function LogScreen({
               type="text"
               value={foodInput}
               onChange={(e) => setFoodInput(e.target.value)}
-              className="glass-input h-[50px] w-full rounded-[14px] px-4 text-[16px]"
+              className="glass-input h-[42px] w-full rounded-[12px] px-3.5 text-[15px]"
               placeholder="Lunch"
               maxLength={80}
             />
@@ -219,7 +219,7 @@ export function LogScreen({
           <div>
             <label
               htmlFor="log-calories-input"
-              className="mb-2 block text-[14px] font-medium text-white/65"
+              className="mb-1.5 block text-[13px] font-medium text-white/65"
             >
               Calories (kcal)
             </label>
@@ -232,7 +232,7 @@ export function LogScreen({
               required
               value={caloriesInput}
               onChange={(e) => setCaloriesInput(e.target.value)}
-              className="glass-input h-[50px] w-full rounded-[14px] px-4 text-[18px] font-medium tabular-nums"
+              className="glass-input h-[42px] w-full rounded-[12px] px-3.5 text-[16px] font-medium tabular-nums"
               placeholder="520"
             />
           </div>
@@ -243,20 +243,20 @@ export function LogScreen({
 
       <GlassCard delay={0.09}>
         <div className="flex items-center justify-between">
-          <p className="text-[14px] font-medium text-white/65">
+          <p className="text-[13px] font-medium text-white/65">
             {isToday ? "Today's calorie log" : `Calorie log (${dateLabel})`}
           </p>
-          <span className="text-[14px] font-semibold text-white tabular-nums">
+          <span className="text-[13px] font-semibold text-white tabular-nums">
             {dayTotalKcal.toLocaleString('en-US')} kcal
           </span>
         </div>
 
         {activeEntries.length === 0 ? (
-          <p className="mt-3 text-[13px] text-white/45">
+          <p className="mt-2.5 text-[12px] text-white/45">
             No calorie entries logged for {dateLabel.toLowerCase()} yet.
           </p>
         ) : (
-          <ul className="mt-3.5 space-y-2.5">
+          <ul className="mt-2.5 space-y-2">
             <AnimatePresence initial={false}>
               {activeEntries.map((entry) => {
                 const isEditing = editingId === entry.id;
@@ -272,10 +272,10 @@ export function LogScreen({
                         : { opacity: 0, y: -6 }
                     }
                     transition={{ duration: 0.18 }}
-                    className="rounded-[14px] border border-white/[0.08] bg-black/30 p-3"
+                    className="rounded-[12px] border border-white/[0.08] bg-black/25 p-2.5"
                   >
                     {isEditing ? (
-                      <div className="space-y-2.5">
+                      <div className="space-y-2">
                         <div className="grid grid-cols-5 gap-2">
                           <input
                             type="text"
@@ -283,7 +283,7 @@ export function LogScreen({
                             value={editFood}
                             onChange={(e) => setEditFood(e.target.value)}
                             placeholder="Food name"
-                            className="glass-input col-span-3 h-10 rounded-[10px] px-3 text-[14px]"
+                            className="glass-input col-span-3 h-9 rounded-[10px] px-2.5 text-[13px]"
                           />
                           <input
                             type="number"
@@ -291,14 +291,14 @@ export function LogScreen({
                             aria-label="Edit calories"
                             value={editCalories}
                             onChange={(e) => setEditCalories(e.target.value)}
-                            className="glass-input col-span-2 h-10 rounded-[10px] px-3 text-[14px] tabular-nums"
+                            className="glass-input col-span-2 h-9 rounded-[10px] px-2.5 text-[13px] tabular-nums"
                           />
                         </div>
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="inline-flex h-9 items-center gap-1 rounded-[10px] border border-white/10 px-3 text-[13px] text-white/75 hover:bg-white/10"
+                            className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-white/10 px-2.5 text-[12px] text-white/75 hover:bg-white/10"
                           >
                             <X className="h-3.5 w-3.5" />
                             Cancel
@@ -306,7 +306,7 @@ export function LogScreen({
                           <button
                             type="button"
                             onClick={() => handleSaveEdit(entry.id)}
-                            className="inline-flex h-9 items-center gap-1 rounded-[10px] bg-[#b91c1c] px-3 text-[13px] font-semibold text-white"
+                            className="inline-flex h-8 items-center gap-1 rounded-[9px] bg-[#b91c1c] px-2.5 text-[12px] font-semibold text-white"
                           >
                             <Check className="h-3.5 w-3.5" />
                             Save
@@ -314,12 +314,12 @@ export function LogScreen({
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2.5">
                         <div className="min-w-0">
-                          <p className="truncate text-[15px] font-medium text-white">
+                          <p className="truncate text-[14px] font-medium text-white">
                             {entry.foodName || 'Calories'}
                           </p>
-                          <p className="text-[13px] text-[#f87171] tabular-nums">
+                          <p className="text-[12px] text-[#f87171] tabular-nums">
                             {entry.calories.toLocaleString('en-US')} kcal
                           </p>
                         </div>
@@ -328,17 +328,17 @@ export function LogScreen({
                             type="button"
                             onClick={() => startEditing(entry)}
                             aria-label={`Edit ${entry.foodName || 'entry'}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-[10px] text-white/60 hover:bg-white/10 hover:text-white"
+                            className="flex h-8 w-8 items-center justify-center rounded-[9px] text-white/60 hover:bg-white/10 hover:text-white"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onDeleteCalories(entry.id)}
                             aria-label={`Delete ${entry.foodName || 'entry'}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-[10px] text-white/60 hover:bg-[#b91c1c]/25 hover:text-[#f87171]"
+                            className="flex h-8 w-8 items-center justify-center rounded-[9px] text-white/60 hover:bg-[#b91c1c]/25 hover:text-[#f87171]"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -354,13 +354,13 @@ export function LogScreen({
       <GlassCard delay={0.13}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[14px] font-medium text-white/65">
+            <p className="text-[13px] font-medium text-white/65">
               Steps from this phone
             </p>
-            <div className="mt-1.5 text-[34px] font-bold leading-tight tracking-[-0.03em] text-white">
+            <div className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em] text-white">
               <AnimatedNumber value={stepEntry?.steps ?? 0} />
             </div>
-            <p className="mt-1 text-[13px] text-white/55">{stepSourceLabel}</p>
+            <p className="mt-0.5 text-[12px] text-white/55">{stepSourceLabel}</p>
           </div>
 
           <button
@@ -368,20 +368,20 @@ export function LogScreen({
             onClick={() => void onSyncSteps()}
             disabled={isSyncingSteps}
             aria-label="Sync Health Connect steps"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-white/10 bg-white/[0.05] text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-white/10 bg-white/[0.05] text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-40"
           >
             <RefreshCw
-              className={`h-4 w-4 ${isSyncingSteps ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 ${isSyncingSteps ? 'animate-spin' : ''}`}
             />
           </button>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {healthStatus === 'permission_required' && (
             <button
               type="button"
               onClick={() => void onRequestStepsPermission()}
-              className="min-h-[42px] flex-1 rounded-[12px] bg-[#b91c1c] px-3.5 text-[13px] font-semibold text-white"
+              className="min-h-[38px] flex-1 rounded-[10px] bg-[#b91c1c] px-3 text-[12px] font-semibold text-white"
             >
               Allow Health Connect
             </button>
@@ -389,14 +389,14 @@ export function LogScreen({
           <button
             type="button"
             onClick={() => setShowManualSteps((v) => !v)}
-            className="min-h-[42px] rounded-[12px] border border-white/10 bg-white/[0.05] px-3.5 text-[13px] font-medium text-white/80 hover:bg-white/[0.09]"
+            className="min-h-[38px] rounded-[10px] border border-white/10 bg-white/[0.05] px-3 text-[12px] font-medium text-white/80 hover:bg-white/[0.09]"
           >
             {showManualSteps ? 'Hide manual entry' : 'Manual fallback'}
           </button>
         </div>
 
         {showManualSteps && (
-          <form onSubmit={handleManualStepsSubmit} className="mt-3 flex gap-2">
+          <form onSubmit={handleManualStepsSubmit} className="mt-2.5 flex gap-2">
             <input
               type="number"
               inputMode="numeric"
@@ -406,11 +406,11 @@ export function LogScreen({
               value={manualStepsInput}
               onChange={(e) => setManualStepsInput(e.target.value)}
               placeholder="6420"
-              className="glass-input h-11 flex-1 rounded-[12px] px-3.5 text-[16px] tabular-nums"
+              className="glass-input h-9 flex-1 rounded-[10px] px-3 text-[14px] tabular-nums"
             />
             <button
               type="submit"
-              className="h-11 rounded-[12px] bg-[#b91c1c] px-4 text-[14px] font-semibold text-white"
+              className="h-9 rounded-[10px] bg-[#b91c1c] px-3.5 text-[13px] font-semibold text-white"
             >
               Save
             </button>

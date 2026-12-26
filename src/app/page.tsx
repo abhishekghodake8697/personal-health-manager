@@ -65,9 +65,9 @@ function TrackerShell() {
   const store = useTrackerStore(activeTab, setActiveTab);
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-md px-4 pt-[max(20px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom))]">
-      <header className="mb-5 flex items-center justify-between pt-2">
-        <h1 className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white">
+    <div className="mx-auto min-h-[100dvh] max-w-[400px] px-3.5 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(82px+env(safe-area-inset-bottom))]">
+      <header className="mb-3.5 flex items-center justify-between pt-1.5">
+        <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
           {SCREEN_TITLES[activeTab]}
         </h1>
         <SyncBadge status={store.syncStatus} onRetry={() => void store.retrySync()} />

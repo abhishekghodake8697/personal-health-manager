@@ -21,7 +21,7 @@ export function GlassCard({ children, className = '', delay = 0 }: GlassCardProp
           ? { duration: 0 }
           : { duration: 0.28, delay, ease: [0.22, 1, 0.36, 1] }
       }
-      className={`glass-card backdrop-blur-2xl rounded-[22px] p-5 ${className}`}
+      className={`glass-card backdrop-blur-2xl rounded-[18px] p-3.5 ${className}`}
     >
       {children}
     </motion.section>
@@ -53,7 +53,7 @@ export function ActionButton({
       whileTap={prefersReducedMotion || disabled ? undefined : { scale: 0.975 }}
       transition={{ type: 'spring', stiffness: 520, damping: 32, mass: 0.6 }}
       disabled={disabled}
-      className={`min-h-[48px] w-full rounded-[14px] px-4 py-3 text-[15px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${variantClasses} ${className}`}
+      className={`min-h-[42px] w-full rounded-[12px] px-3.5 py-2.5 text-[14px] font-semibold tracking-[-0.01em] transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${variantClasses} ${className}`}
       {...props}
     >
       {children}
