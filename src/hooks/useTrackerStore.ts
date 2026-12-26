@@ -77,6 +77,8 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   const [isSyncingSteps, setIsSyncingSteps] = useState(false);
 
   const syncLockRef = useRef<Promise<void> | null>(null);
+  const activeTabRef = useRef<TabId>(activeTab);
+  activeTabRef.current = activeTab;
 
   const updateState = useCallback(
     (updater: (prev: LocalTrackerState) => LocalTrackerState) => {
@@ -342,7 +344,7 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
       });
 
       void CapApp.addListener('backButton', () => {
-        if (activeTab !== 'today') {
+        if (activeTabRef.current !== 'today') {
           onChangeTab('today');
         } else {
           void CapApp.exitApp();
@@ -358,7 +360,7 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
       void appStateHandle?.remove();
       void backButtonHandle?.remove();
     };
-  }, [activeTab, onChangeTab, runGitHubSync, syncSteps]);
+  }, [onChangeTab, runGitHubSync, syncSteps]);
 
   const flatEntries = useMemo(
     () => flattenMonthEntries(state.months),
