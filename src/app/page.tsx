@@ -65,8 +65,14 @@ function TrackerShell() {
   const store = useTrackerStore(activeTab, setActiveTab);
 
   return (
-    <div className="mx-auto min-h-[100dvh] max-w-[400px] px-3.5 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(82px+env(safe-area-inset-bottom))]">
-      <header className="mb-3.5 flex items-center justify-between pt-1.5">
+    <div
+      style={{
+        paddingTop: 'var(--app-safe-top)',
+        paddingBottom: 'calc(88px + var(--app-safe-bottom))',
+      }}
+      className="mx-auto min-h-[100dvh] max-w-[400px] px-3.5"
+    >
+      <header className="mb-4 flex items-center justify-between pt-2">
         <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
           {SCREEN_TITLES[activeTab]}
         </h1>

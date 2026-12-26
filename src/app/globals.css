@@ -8,6 +8,14 @@
   --accent-primary: #1d4ed8;
   --accent-light: #60a5fa;
   --font-sans: 'Inter Variable', 'Inter', sans-serif;
+  --app-safe-top: max(
+    34px,
+    calc(18px + max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px)))
+  );
+  --app-safe-bottom: max(
+    30px,
+    calc(18px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)))
+  );
 }
 
 * {

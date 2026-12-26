@@ -21,7 +21,8 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[400px] px-3.5 pb-[max(12px,env(safe-area-inset-bottom))]"
+      style={{ paddingBottom: 'var(--app-safe-bottom)' }}
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[400px] px-3.5"
     >
       <div className="glass-dock backdrop-blur-2xl grid grid-cols-4 items-center rounded-[18px] p-1">
         {TABS.map((tab) => {

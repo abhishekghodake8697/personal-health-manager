@@ -12,6 +12,11 @@ const config: CapacitorConfig = {
     CapacitorHttp: {
       enabled: false,
     },
+    SystemBars: {
+      style: 'DARK',
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+    },
   },
 };
 
