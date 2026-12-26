@@ -75,8 +75,8 @@ export function ProgressScreen({
               >
                 <defs>
                   <linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#b91c1c" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#b91c1c" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#2563eb" stopOpacity={0.38} />
+                    <stop offset="100%" stopColor="#2563eb" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <XAxis
@@ -97,13 +97,13 @@ export function ProgressScreen({
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'rgba(14, 12, 16, 0.94)',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    backgroundColor: 'rgba(10, 15, 28, 0.94)',
+                    border: '1px solid rgba(191,219,254,0.16)',
                     borderRadius: '10px',
                     fontSize: '12px',
                     color: '#ffffff',
                   }}
-                  labelStyle={{ color: '#f87171', fontWeight: 600 }}
+                  labelStyle={{ color: '#60a5fa', fontWeight: 600 }}
                   formatter={(value, name) => {
                     const label =
                       name === 'trendWeightKg' ? '7-day avg' : 'Daily';
@@ -113,7 +113,7 @@ export function ProgressScreen({
                 <Area
                   type="monotone"
                   dataKey="trendWeightKg"
-                  stroke="#b91c1c"
+                  stroke="#3b82f6"
                   strokeWidth={2.5}
                   fill="url(#trendArea)"
                   connectNulls
@@ -128,7 +128,7 @@ export function ProgressScreen({
                     fill: 'rgba(255,255,255,0.45)',
                     strokeWidth: 0,
                   }}
-                  activeDot={{ r: 3.5, fill: '#f87171' }}
+                  activeDot={{ r: 3.5, fill: '#60a5fa' }}
                   connectNulls={false}
                   isAnimationActive={false}
                 />

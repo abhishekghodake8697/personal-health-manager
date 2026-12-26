@@ -45,7 +45,7 @@ export function ActionButton({
 
   const variantClasses =
     variant === 'primary'
-      ? 'bg-[#b91c1c] hover:bg-[#a31818] text-white shadow-crimson'
+      ? 'bg-[#1d4ed8] hover:bg-[#1e40af] text-white shadow-accent'
       : 'bg-white/[0.06] hover:bg-white/[0.1] text-white/90 border border-white/10';
 
   return (

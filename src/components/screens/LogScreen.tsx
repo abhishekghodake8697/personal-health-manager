@@ -306,7 +306,7 @@ export function LogScreen({
                           <button
                             type="button"
                             onClick={() => handleSaveEdit(entry.id)}
-                            className="inline-flex h-8 items-center gap-1 rounded-[9px] bg-[#b91c1c] px-2.5 text-[12px] font-semibold text-white"
+                            className="inline-flex h-8 items-center gap-1 rounded-[9px] bg-[#1d4ed8] px-2.5 text-[12px] font-semibold text-white"
                           >
                             <Check className="h-3.5 w-3.5" />
                             Save
@@ -319,7 +319,7 @@ export function LogScreen({
                           <p className="truncate text-[14px] font-medium text-white">
                             {entry.foodName || 'Calories'}
                           </p>
-                          <p className="text-[12px] text-[#f87171] tabular-nums">
+                          <p className="text-[12px] text-[#60a5fa] tabular-nums">
                             {entry.calories.toLocaleString('en-US')} kcal
                           </p>
                         </div>
@@ -336,7 +336,7 @@ export function LogScreen({
                             type="button"
                             onClick={() => onDeleteCalories(entry.id)}
                             aria-label={`Delete ${entry.foodName || 'entry'}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-[9px] text-white/60 hover:bg-[#b91c1c]/25 hover:text-[#f87171]"
+                            className="flex h-8 w-8 items-center justify-center rounded-[9px] text-white/60 hover:bg-rose-500/20 hover:text-rose-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -381,7 +381,7 @@ export function LogScreen({
             <button
               type="button"
               onClick={() => void onRequestStepsPermission()}
-              className="min-h-[38px] flex-1 rounded-[10px] bg-[#b91c1c] px-3 text-[12px] font-semibold text-white"
+              className="min-h-[38px] flex-1 rounded-[10px] bg-[#1d4ed8] px-3 text-[12px] font-semibold text-white"
             >
               Allow Health Connect
             </button>
@@ -410,7 +410,7 @@ export function LogScreen({
             />
             <button
               type="submit"
-              className="h-9 rounded-[10px] bg-[#b91c1c] px-3.5 text-[13px] font-semibold text-white"
+              className="h-9 rounded-[10px] bg-[#1d4ed8] px-3.5 text-[13px] font-semibold text-white"
             >
               Save
             </button>

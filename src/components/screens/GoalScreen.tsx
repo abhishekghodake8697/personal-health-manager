@@ -193,7 +193,7 @@ export function GoalScreen({
                   onClick={() => setWeeklyLoss(String(rate))}
                   className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors tabular-nums ${
                     active
-                      ? 'bg-[#b91c1c] text-white'
+                      ? 'bg-[#1d4ed8] text-white'
                       : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
                   }`}
                 >
@@ -287,7 +287,7 @@ export function GoalScreen({
                 onClick={() => setSex(option)}
                 className={`h-9 rounded-[10px] text-[13px] font-medium capitalize transition-colors ${
                   sex === option
-                    ? 'bg-[#b91c1c] text-white'
+                    ? 'bg-[#1d4ed8] text-white'
                     : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
                 }`}
               >
@@ -309,7 +309,7 @@ export function GoalScreen({
                 onClick={() => setActivityLevel(level)}
                 className={`h-8 rounded-[9px] px-2 text-[11px] font-medium transition-colors ${
                   activityLevel === level
-                    ? 'bg-[#b91c1c] text-white'
+                    ? 'bg-[#1d4ed8] text-white'
                     : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
                 }`}
               >
@@ -331,7 +331,7 @@ export function GoalScreen({
         </div>
 
         {preview.atGoalWeight && (
-          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+          <div className="flex items-start gap-2 text-[12px] text-[#60a5fa]">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               At or below goal weight — daily target automatically switches to
@@ -341,7 +341,7 @@ export function GoalScreen({
         )}
 
         {preview.isFloorClamped && (
-          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+          <div className="flex items-start gap-2 text-[12px] text-amber-300">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Target floored at {preview.safetyFloorKcal} kcal ({sex} safety
@@ -351,7 +351,7 @@ export function GoalScreen({
         )}
 
         {preview.exceedsOnePercentPerWeek && (
-          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+          <div className="flex items-start gap-2 text-[12px] text-amber-300">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Warning: {draftProfile.weeklyLossKg} kg/week exceeds 1% of body

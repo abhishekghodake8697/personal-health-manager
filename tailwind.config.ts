@@ -12,16 +12,16 @@ const config: Config = {
         sans: ['"Inter Variable"', 'Inter', 'sans-serif'],
       },
       colors: {
-        crimson: {
-          primary: '#b91c1c',
-          hover: '#991b1b',
-          accent: '#f87171',
-          glow: '#7f1d1d',
+        accent: {
+          primary: '#1d4ed8',
+          hover: '#1e40af',
+          light: '#60a5fa',
+          glow: '#1e3a8a',
         },
         surface: {
-          base: '#08070a',
-          card: 'rgba(26, 18, 22, 0.45)',
-          input: 'rgba(13, 13, 18, 0.65)',
+          base: '#060911',
+          card: 'rgba(14, 21, 38, 0.45)',
+          input: 'rgba(10, 14, 24, 0.65)',
         },
       },
       borderRadius: {
@@ -30,8 +30,8 @@ const config: Config = {
       },
       boxShadow: {
         glass:
-          '0 20px 44px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
-        crimson: '0 8px 24px rgba(185, 28, 28, 0.35)',
+          '0 20px 44px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+        accent: '0 8px 24px rgba(29, 78, 216, 0.38)',
       },
     },
   },

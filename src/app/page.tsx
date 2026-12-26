@@ -31,7 +31,7 @@ function SyncBadge({
 
   if (status.state === 'syncing') {
     label = 'Syncing';
-    dotColor = 'bg-[#f87171] animate-pulse';
+    dotColor = 'bg-[#60a5fa] animate-pulse';
   } else if (status.state === 'offline_queued') {
     label =
       status.pendingCount > 0
@@ -40,7 +40,7 @@ function SyncBadge({
     dotColor = 'bg-amber-400';
   } else if (status.state === 'error') {
     label = 'Sync retry';
-    dotColor = 'bg-[#f87171]';
+    dotColor = 'bg-rose-400';
   } else if (status.state === 'idle') {
     label = 'Ready';
     dotColor = 'bg-white/40';

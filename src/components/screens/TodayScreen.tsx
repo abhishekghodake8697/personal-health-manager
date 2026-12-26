@@ -38,7 +38,7 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
           {summary.eatenKcal.toLocaleString('en-US')} eaten of{' '}
           {summary.targetKcal.toLocaleString('en-US')} target
           {overTarget && (
-            <span className="ml-2 text-[#f87171]">
+            <span className="ml-2 text-rose-400">
               ({Math.abs(summary.caloriesLeftKcal).toLocaleString('en-US')} over)
             </span>
           )}
@@ -72,11 +72,11 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
             </div>
           </div>
           {summary.atGoalWeight ? (
-            <p className="mt-2.5 text-[11px] text-[#f87171]">
+            <p className="mt-2.5 text-[11px] text-[#60a5fa]">
               At goal · maintenance
             </p>
           ) : summary.isFloorClamped ? (
-            <p className="mt-2.5 text-[11px] text-[#f87171]">
+            <p className="mt-2.5 text-[11px] text-amber-300">
               Floor cap · {summary.achievableWeeklyLossKg} kg/wk
             </p>
           ) : (
@@ -127,7 +127,7 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
           <p className="text-[13px] font-medium text-white/65">
             Deficit so far today
           </p>
-          <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-[#f87171]">
+          <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-[#60a5fa]">
             Provisional
           </span>
         </div>
@@ -143,7 +143,7 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
         summary.isFloorClamped ||
         summary.atGoalWeight) && (
         <GlassCard delay={0.19} className="!py-3">
-          <div className="flex items-start gap-2 text-[12px] text-[#f87171]">
+          <div className="flex items-start gap-2 text-[12px] text-[#93c5fd]">
             {summary.atGoalWeight ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (

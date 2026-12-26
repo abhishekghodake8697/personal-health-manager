@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Weight & Calorie Tracker',
   webDir: 'out',
   android: {
-    backgroundColor: '#08070a',
+    backgroundColor: '#060911',
     allowMixedContent: false,
   },
   plugins: {
