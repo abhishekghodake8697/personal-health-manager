@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TodayScreen } from '@/components/screens/TodayScreen';
 import { LogScreen } from '@/components/screens/LogScreen';
+import { DeficitScreen } from '@/components/screens/DeficitScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
 import {
@@ -11,6 +12,7 @@ import {
   ProgressSummary,
   TodaySummary,
   UserProfile,
+  WeeklyDeficitSummary,
 } from '@/types/tracker';
 
 afterEach(() => {
@@ -59,6 +61,39 @@ describe('Screens behavior & requirements', () => {
     expect(screen.getByText(/1,240 eaten of 1,775 target/)).toBeInTheDocument();
     expect(screen.getByText('Provisional')).toBeInTheDocument();
     expect(screen.getByText(/Day not finished yet/)).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('10,000 steps milestone completed'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows 10k milestone tick when steps reach 10,000 and keeps counting extra steps', () => {
+    const summary: TodaySummary = {
+      date: '2026-12-29',
+      eatenKcal: 1200,
+      caloriesLeftKcal: 575,
+      targetKcal: 1775,
+      maintenanceKcal: 2600,
+      maintenanceSource: 'initial',
+      requiredDeficitKcal: 825,
+      effectiveDeficitKcal: 825,
+      actualDeficitKcal: 1400,
+      isActualDeficitProvisional: true,
+      currentWeightKg: 84.0,
+      trendWeightKg: 84.0,
+      stepsToday: 12450,
+      stepGoal: 10000,
+      isFloorClamped: false,
+      achievableWeeklyLossKg: 0.75,
+      exceedsOnePercentPerWeek: false,
+      onePercentLimitKg: 0.84,
+      atGoalWeight: false,
+    };
+
+    render(<TodayScreen summary={summary} weeklyLossKg={0.75} />);
+    expect(
+      screen.getByLabelText('10,000 steps milestone completed'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('12,450')).toBeInTheDocument();
   });
 
   it('supports adding, editing, deleting calories and manual step fallback on Log screen', () => {
@@ -127,6 +162,72 @@ describe('Screens behavior & requirements', () => {
     expect(onSaveManualSteps).toHaveBeenCalledWith('2026-12-27', 7500);
   });
 
+  it('renders Deficit screen with day-wise breakdown, weekly total, and goal pace target', () => {
+    const summary: WeeklyDeficitSummary = {
+      mode: 'rolling7',
+      startDate: '2026-12-23',
+      endDate: '2026-12-29',
+      rangeLabel: 'Dec 23 – Dec 29',
+      maintenanceKcal: 2600,
+      dailyGoalPaceDeficitKcal: 825,
+      dailyEffectiveDeficitKcal: 825,
+      weeklyGoalPaceDeficitKcal: 5775,
+      weeklyEffectiveDeficitKcal: 5775,
+      totalDeficitKcal: 4200,
+      expectedDeficitThroughTodayKcal: 5775,
+      loggedDaysCount: 5,
+      elapsedDaysCount: 7,
+      isFloorClamped: false,
+      atGoalWeight: false,
+      days: [
+        {
+          date: '2026-12-28',
+          label: 'Mon, Dec 28',
+          shortDay: 'Mon',
+          eatenKcal: 1700,
+          maintenanceKcal: 2600,
+          targetDeficitKcal: 825,
+          deficitKcal: 900,
+          varianceKcal: 75,
+          isToday: false,
+          isFuture: false,
+          isProvisional: false,
+        },
+        {
+          date: '2026-12-29',
+          label: 'Tue, Dec 29',
+          shortDay: 'Tue',
+          eatenKcal: 1600,
+          maintenanceKcal: 2600,
+          targetDeficitKcal: 825,
+          deficitKcal: 1000,
+          varianceKcal: 175,
+          isToday: true,
+          isFuture: false,
+          isProvisional: true,
+        },
+      ],
+    };
+
+    render(
+      <DeficitScreen
+        summary={summary}
+        weeklyLossKg={0.75}
+        mode="rolling7"
+        weekOffset={0}
+        onChangeMode={vi.fn()}
+        onChangeWeekOffset={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Weekly total deficit')).toBeInTheDocument();
+    expect(screen.getByText(/5,775 kcal/)).toBeInTheDocument();
+    expect(screen.getByText('Tue, Dec 29')).toBeInTheDocument();
+    expect(screen.getByText('+1,000 kcal')).toBeInTheDocument();
+    expect(screen.getByText('Mon, Dec 28')).toBeInTheDocument();
+    expect(screen.getByText('+900 kcal')).toBeInTheDocument();
+  });
+
   it('shows >1% body weight warning and safety floor achievable rate on Goal screen without GitHub settings', () => {
     render(
       <GoalScreen
@@ -148,9 +249,9 @@ describe('Screens behavior & requirements', () => {
     expect(screen.queryByText(/GitHub/i)).not.toBeInTheDocument();
   });
 
-  it('renders Progress screen metrics including steps, distance to goal, and projected date', () => {
+  it('renders Progress screen with daily logged weights, steps, distance to goal, and projected date', () => {
     const progress: ProgressSummary = {
-      latestTrendWeightKg: 84.0,
+      latestTrendWeightKg: 84.3,
       latestWeightKg: 83.8,
       weeklyTrendChangeKg: -0.7,
       averageIntakeKcal: 1790,
@@ -164,11 +265,29 @@ describe('Screens behavior & requirements', () => {
       estimatedWeeksToGoal: 12,
       projectedGoalDate: 'Mar 21, 2027',
       effectiveWeeklyLossKg: 0.75,
-      series: [],
+      series: [
+        {
+          date: '2026-12-28',
+          label: 'Dec 28',
+          rawWeightKg: 84.1,
+          trendWeightKg: 84.4,
+          intakeKcal: 1800,
+          steps: 7000,
+        },
+        {
+          date: '2026-12-29',
+          label: 'Dec 29',
+          rawWeightKg: 83.8,
+          trendWeightKg: 84.3,
+          intakeKcal: 1780,
+          steps: 6420,
+        },
+      ],
     };
 
     render(<ProgressScreen summary={progress} goalWeightKg={75.0} />);
-    expect(screen.getByText('Down 0.7 kg this week')).toBeInTheDocument();
+    expect(screen.getByText('Daily logged weights')).toBeInTheDocument();
+    expect(screen.getByText('84.1 kg')).toBeInTheDocument();
     expect(screen.getByText('Steps (7-day average)')).toBeInTheDocument();
     expect(screen.getByText(/Projected Mar 21, 2027/)).toBeInTheDocument();
   });

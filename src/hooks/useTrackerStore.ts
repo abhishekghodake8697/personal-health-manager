@@ -7,6 +7,7 @@ import {
   calculateAdaptiveMaintenance,
   calculateProgressSummary,
   calculateTodaySummary,
+  calculateWeeklyDeficitSummary,
 } from '@/lib/calculations';
 import { addDays, getLocalTodayKey, getMonthKey } from '@/lib/date';
 import {
@@ -39,6 +40,7 @@ import {
 } from '@/lib/storage';
 import {
   CalorieEntry,
+  DeficitWeekMode,
   MonthDataFile,
   StepEntry,
   SyncStatus,
@@ -62,6 +64,8 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   const [selectedLogDate, setSelectedLogDate] = useState<string>(() =>
     getLocalTodayKey(),
   );
+  const [deficitMode, setDeficitMode] = useState<DeficitWeekMode>('rolling7');
+  const [deficitWeekOffset, setDeficitWeekOffset] = useState<number>(0);
   const [hydrated, setHydrated] = useState(false);
 
   const [state, setState] = useState<LocalTrackerState>({
@@ -557,6 +561,19 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     [state.profile, flatEntries, todayDate],
   );
 
+  const weeklyDeficitSummary = useMemo(
+    () =>
+      calculateWeeklyDeficitSummary({
+        profile: state.profile,
+        calorieEntries: flatEntries.calorieEntries,
+        weightEntries: flatEntries.weightEntries,
+        todayDate,
+        mode: deficitMode,
+        weekOffset: deficitWeekOffset,
+      }),
+    [state.profile, flatEntries, todayDate, deficitMode, deficitWeekOffset],
+  );
+
   const saveWeight = useCallback(
     async (date: string, weightKg: number) => {
       const nowIso = new Date().toISOString();
@@ -751,6 +768,11 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     selectedDateSteps,
     todaySummary,
     progressSummary,
+    deficitMode,
+    setDeficitMode,
+    deficitWeekOffset,
+    setDeficitWeekOffset,
+    weeklyDeficitSummary,
     syncStatus,
     healthStatus,
     isSyncingSteps,

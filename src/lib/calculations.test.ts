@@ -8,6 +8,7 @@ import {
   calculateRequiredDailyDeficit,
   calculateTodaySummary,
   calculateTrendWeightForDate,
+  calculateWeeklyDeficitSummary,
   getActiveWeightsByDate,
 } from '@/lib/calculations';
 import { addDays } from '@/lib/date';
@@ -338,5 +339,59 @@ describe('Today & Progress summaries (and no double-counted step calories)', () 
     expect(progress.estimatedWeeksToGoal).toBeGreaterThan(0);
     expect(progress.projectedGoalDate).not.toBeNull();
     expect(progress.series.length).toBe(28);
+  });
+});
+
+describe('Weekly & daily deficit breakdown', () => {
+  it('computes day-wise deficits, total weekly deficit, and weekly goal pace target', () => {
+    const todayDate = '2026-12-29'; // Tuesday
+    // Maintenance for baseProfile: Math.round(1788.75 * 1.375) = 2460
+    const calories: CalorieEntry[] = [
+      makeCalorieEntry('d1', '2026-12-24', 1660), // +800
+      makeCalorieEntry('d2', '2026-12-25', 1860), // +600
+      // 2026-12-26 unlogged (excluded from total)
+      makeCalorieEntry('d3', '2026-12-27', 2660), // -200 surplus
+      makeCalorieEntry('d4', '2026-12-28', 1635), // +825
+      makeCalorieEntry('d5', '2026-12-29', 1460), // +1000 provisional today
+    ];
+
+    const summary = calculateWeeklyDeficitSummary({
+      profile: baseProfile,
+      calorieEntries: calories,
+      weightEntries: [makeWeightEntry(todayDate, 84.0)],
+      todayDate,
+      mode: 'rolling7',
+    });
+
+    expect(summary.days).toHaveLength(7);
+    expect(summary.loggedDaysCount).toBe(5);
+    expect(summary.weeklyGoalPaceDeficitKcal).toBe(5775); // 0.75 * 7700
+    expect(summary.totalDeficitKcal).toBe(800 + 600 - 200 + 825 + 1000);
+    expect(summary.days.find((d) => d.date === '2026-12-26')?.deficitKcal).toBeNull();
+    expect(summary.days.find((d) => d.date === '2026-12-29')?.isProvisional).toBe(true);
+  });
+
+  it('supports Mon-Sun calendar week mode with future days marked upcoming', () => {
+    const todayDate = '2026-12-29'; // Tuesday
+    const calories: CalorieEntry[] = [
+      makeCalorieEntry('m1', '2026-12-28', 1635),
+      makeCalorieEntry('t1', '2026-12-29', 1635),
+    ];
+
+    const cal = calculateWeeklyDeficitSummary({
+      profile: baseProfile,
+      calorieEntries: calories,
+      weightEntries: [makeWeightEntry(todayDate, 84.0)],
+      todayDate,
+      mode: 'calendar_week',
+    });
+
+    expect(cal.startDate).toBe('2026-12-28');
+    expect(cal.endDate).toBe('2027-01-03');
+    expect(cal.elapsedDaysCount).toBe(2);
+    expect(cal.expectedDeficitThroughTodayKcal).toBe(2 * 825);
+    expect(cal.weeklyGoalPaceDeficitKcal).toBe(5775);
+    expect(cal.days[6].isFuture).toBe(true);
+    expect(cal.days[6].deficitKcal).toBeNull();
   });
 });

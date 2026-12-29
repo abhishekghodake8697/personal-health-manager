@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-
 import { BottomNav } from '@/components/BottomNav';
 import { TodayScreen } from '@/components/screens/TodayScreen';
 import { LogScreen } from '@/components/screens/LogScreen';
+import { DeficitScreen } from '@/components/screens/DeficitScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { useTrackerStore } from '@/hooks/useTrackerStore';
@@ -13,6 +14,7 @@ import { SyncStatus, TabId } from '@/types/tracker';
 const SCREEN_TITLES: Record<TabId, string> = {
   today: 'Today',
   log: 'Log',
+  deficit: 'Deficit',
   progress: 'Progress',
   goal: 'Your goal',
 };
@@ -119,6 +121,17 @@ function TrackerShell() {
                 onRequestStepsPermission={store.requestStepsPermission}
                 onSyncSteps={store.syncSteps}
                 onSaveManualSteps={(d, s) => void store.saveManualSteps(d, s)}
+              />
+            )}
+
+            {activeTab === 'deficit' && (
+              <DeficitScreen
+                summary={store.weeklyDeficitSummary}
+                weeklyLossKg={store.profile.weeklyLossKg}
+                mode={store.deficitMode}
+                weekOffset={store.deficitWeekOffset}
+                onChangeMode={store.setDeficitMode}
+                onChangeWeekOffset={store.setDeficitWeekOffset}
               />
             )}
 

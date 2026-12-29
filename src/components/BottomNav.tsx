@@ -11,6 +11,7 @@ interface BottomNavProps {
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'today', label: 'Today' },
   { id: 'log', label: 'Log' },
+  { id: 'deficit', label: 'Deficit' },
   { id: 'progress', label: 'Progress' },
   { id: 'goal', label: 'Goal' },
 ];
@@ -24,7 +25,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
       style={{ paddingBottom: 'var(--app-safe-bottom)' }}
       className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[400px] px-3.5"
     >
-      <div className="glass-dock backdrop-blur-2xl grid grid-cols-4 items-center rounded-[18px] p-1">
+      <div className="glass-dock backdrop-blur-2xl grid grid-cols-5 items-center rounded-[18px] p-1">
         {TABS.map((tab) => {
           const isActive = tab.id === activeTab;
           return (
@@ -34,7 +35,7 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
               onClick={() => onChange(tab.id)}
               whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
               aria-current={isActive ? 'page' : undefined}
-              className="relative flex min-h-[40px] items-center justify-center rounded-[14px] px-2 text-[13px] font-medium transition-colors focus:outline-none"
+              className="relative flex min-h-[40px] items-center justify-center rounded-[14px] px-1 text-[12px] font-medium whitespace-nowrap transition-colors focus:outline-none"
             >
               {isActive && (
                 <motion.span

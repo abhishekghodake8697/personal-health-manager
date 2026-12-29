@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2 } from 'lucide-react';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -107,7 +107,19 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
         </GlassCard>
 
         <GlassCard delay={0.13}>
-          <p className="text-[13px] font-medium text-white/65">Steps</p>
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[13px] font-medium text-white/65">Steps</p>
+            {summary.stepsToday >= 10000 && (
+              <span
+                aria-label="10,000 steps milestone completed"
+                title="10,000 steps milestone achieved"
+                className="inline-flex items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
+              >
+                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                10k
+              </span>
+            )}
+          </div>
           <div className="mt-1.5 text-[25px] font-bold leading-none tracking-[-0.03em] text-white">
             <AnimatedNumber value={summary.stepsToday} />
           </div>

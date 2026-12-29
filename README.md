@@ -4,10 +4,11 @@ A personal, single-user weight, calorie, and step tracker built with Next.js (Ap
 
 ## Features & Screens
 
-1. **Today**: Calories left, calories eaten vs target, maintenance estimate (Mifflin-St Jeor initially, adaptive 14–28d after 14 days of data), required daily deficit, provisional actual deficit (`Day not finished yet`), current weight, and synced steps.
+1. **Today**: Calories left, calories eaten vs target, maintenance estimate (Mifflin-St Jeor initially, adaptive 14–28d after 14 days of data), required daily deficit, provisional actual deficit (`Day not finished yet`), current weight, and synced steps (with a `✓ 10k` milestone badge once 10,000 steps are reached while continuing to count extra steps).
 2. **Log**: Daily weight entry, calorie entries with optional food names (add, inline edit, delete with tombstone preservation), date switcher, and Health Connect step sync with manual fallback.
-3. **Progress**: 7-day moving average weight trend chart (Recharts), average intake, average deficit, 7-day average steps, distance to goal, and projected goal date.
-4. **Goal**: Height, age, sex, activity level, current weight, goal weight, weekly loss rate presets/custom input, and daily step goal, with live safety floor clamping (`1500 kcal` male / `1200 kcal` female), achievable rate calculation, `> 1% body weight/week` warning, and automatic maintenance switch at goal weight.
+3. **Deficit**: Day-wise calorie deficit breakdown, weekly total deficit, and comparison against the weekly deficit target required by your goal weight loss pace (supports Last 7 days and Mon–Sun calendar weeks).
+4. **Progress**: Daily logged weight chart and day-wise logged entries (with 7-day trend average context), average intake, average deficit, 7-day average steps, distance to goal, and projected goal date.
+5. **Goal**: Height, age, sex, activity level, current weight, goal weight, weekly loss rate presets/custom input, and daily step goal, with live safety floor clamping (`1500 kcal` male / `1200 kcal` female), achievable rate calculation, `> 1% body weight/week` warning, and automatic maintenance switch at goal weight.
 
 ## Architecture & Build Order
 

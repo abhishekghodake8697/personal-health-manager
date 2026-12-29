@@ -2,7 +2,9 @@ import {
   ActivityLevel,
   AdaptiveMaintenanceResult,
   CalorieEntry,
+  DailyDeficitDay,
   DailyTargetResult,
+  DeficitWeekMode,
   ProgressSummary,
   Sex,
   StepEntry,
@@ -10,6 +12,7 @@ import {
   TrendPoint,
   UserProfile,
   WeightEntry,
+  WeeklyDeficitSummary,
 } from '@/types/tracker';
 import {
   addDays,
@@ -17,6 +20,7 @@ import {
   formatDisplayDate,
   formatShortDate,
   getDateRange,
+  parseDateKey,
 } from '@/lib/date';
 
 export const KCAL_PER_KG = 7700;
@@ -732,5 +736,162 @@ export function calculateProgressSummary(params: {
     projectedGoalDate,
     effectiveWeeklyLossKg,
     series,
+  };
+}
+
+/**
+ * Computes day-wise calorie deficits for a 7-day window alongside total weekly deficit
+ * and expected weekly deficit based on the user's goal weight loss pace.
+ */
+export function calculateWeeklyDeficitSummary(params: {
+  profile: UserProfile;
+  calorieEntries: CalorieEntry[];
+  weightEntries: WeightEntry[];
+  todayDate: string;
+  mode?: DeficitWeekMode;
+  weekOffset?: number;
+}): WeeklyDeficitSummary {
+  const {
+    profile,
+    calorieEntries,
+    weightEntries,
+    todayDate,
+    mode = 'rolling7',
+    weekOffset = 0,
+  } = params;
+
+  const weightsByDate = getActiveWeightsByDate(weightEntries);
+  const intakeByDate = getActiveDailyIntakeByDate(calorieEntries);
+
+  const yesterdayDate = addDays(todayDate, -1);
+  const latestWeightKg = getLatestWeightOnOrBefore(
+    weightsByDate,
+    todayDate,
+    profile.currentWeightKg,
+  );
+  const latestTrend = getLatestTrendWeightOnOrBefore(weightsByDate, todayDate);
+
+  const adaptive = calculateAdaptiveMaintenance({
+    profile: {
+      ...profile,
+      currentWeightKg: latestWeightKg,
+    },
+    weightEntries,
+    calorieEntries,
+    endDate: yesterdayDate,
+  });
+
+  const target = calculateDailyTarget({
+    maintenanceKcal: adaptive.maintenanceKcal,
+    maintenanceSource: adaptive.source,
+    sex: profile.sex,
+    currentWeightKg: latestWeightKg,
+    trendWeightKg: latestTrend?.trendWeightKg ?? null,
+    goalWeightKg: profile.goalWeightKg,
+    weeklyLossKg: profile.weeklyLossKg,
+  });
+
+  let startDate: string;
+  let endDate: string;
+
+  if (mode === 'calendar_week') {
+    const todayObj = parseDateKey(todayDate);
+    const dayOfWeek = todayObj.getDay(); // 0=Sun..6=Sat
+    const mondayShift = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const currentMonday = addDays(todayDate, mondayShift);
+    startDate = addDays(currentMonday, weekOffset * 7);
+    endDate = addDays(startDate, 6);
+  } else {
+    endDate = addDays(todayDate, weekOffset * 7);
+    startDate = addDays(endDate, -6);
+  }
+
+  const dates = getDateRange(startDate, endDate);
+  const dailyGoalPaceDeficitKcal = target.atGoalWeight
+    ? 0
+    : target.requiredDeficitKcal;
+  const dailyEffectiveDeficitKcal = target.atGoalWeight
+    ? 0
+    : target.effectiveDeficitKcal;
+  const weeklyGoalPaceDeficitKcal = target.atGoalWeight
+    ? 0
+    : Math.round(Math.max(0, profile.weeklyLossKg) * KCAL_PER_KG);
+  const weeklyEffectiveDeficitKcal = dailyEffectiveDeficitKcal * 7;
+
+  let totalDeficitKcal = 0;
+  let loggedDaysCount = 0;
+  let elapsedDaysCount = 0;
+
+  const days: DailyDeficitDay[] = dates.map((date) => {
+    const parsed = parseDateKey(date);
+    const shortDay = parsed.toLocaleDateString('en-US', { weekday: 'short' });
+    const label = `${shortDay}, ${formatShortDate(date)}`;
+    const isToday = date === todayDate;
+    const isFuture = date > todayDate;
+
+    if (!isFuture) {
+      elapsedDaysCount += 1;
+    }
+
+    const rawIntake = intakeByDate.get(date);
+    if (isFuture || rawIntake === undefined) {
+      return {
+        date,
+        label,
+        shortDay,
+        eatenKcal: null,
+        maintenanceKcal: target.maintenanceKcal,
+        targetDeficitKcal: dailyEffectiveDeficitKcal,
+        deficitKcal: null,
+        varianceKcal: null,
+        isToday,
+        isFuture,
+        isProvisional: isToday,
+      };
+    }
+
+    const eatenKcal = Math.round(rawIntake);
+    const deficitKcal = target.maintenanceKcal - eatenKcal;
+    const varianceKcal = deficitKcal - dailyEffectiveDeficitKcal;
+    totalDeficitKcal += deficitKcal;
+    loggedDaysCount += 1;
+
+    return {
+      date,
+      label,
+      shortDay,
+      eatenKcal,
+      maintenanceKcal: target.maintenanceKcal,
+      targetDeficitKcal: dailyEffectiveDeficitKcal,
+      deficitKcal,
+      varianceKcal,
+      isToday,
+      isFuture: false,
+      isProvisional: isToday,
+    };
+  });
+
+  const expectedDeficitThroughTodayKcal =
+    elapsedDaysCount === 7
+      ? weeklyEffectiveDeficitKcal
+      : elapsedDaysCount * dailyEffectiveDeficitKcal;
+
+  return {
+    mode,
+    startDate,
+    endDate,
+    rangeLabel: `${formatShortDate(startDate)} – ${formatShortDate(endDate)}`,
+    maintenanceKcal: target.maintenanceKcal,
+    dailyGoalPaceDeficitKcal,
+    dailyEffectiveDeficitKcal,
+    weeklyGoalPaceDeficitKcal,
+    weeklyEffectiveDeficitKcal,
+    totalDeficitKcal,
+    expectedDeficitThroughTodayKcal,
+    loggedDaysCount,
+    elapsedDaysCount,
+    isFloorClamped: target.isFloorClamped,
+    atGoalWeight: target.atGoalWeight,
+    days,
   };
 }

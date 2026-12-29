@@ -7,7 +7,7 @@ export type ActivityLevel =
   | 'active'
   | 'very_active';
 
-export type TabId = 'today' | 'log' | 'progress' | 'goal';
+export type TabId = 'today' | 'log' | 'deficit' | 'progress' | 'goal';
 
 export interface UserProfile {
   heightCm: number;
@@ -161,4 +161,39 @@ export interface ProgressSummary {
     intakeKcal: number | null;
     steps: number | null;
   }>;
+}
+
+export type DeficitWeekMode = 'rolling7' | 'calendar_week';
+
+export interface DailyDeficitDay {
+  date: string;
+  label: string;
+  shortDay: string;
+  eatenKcal: number | null;
+  maintenanceKcal: number;
+  targetDeficitKcal: number;
+  deficitKcal: number | null;
+  varianceKcal: number | null;
+  isToday: boolean;
+  isFuture: boolean;
+  isProvisional: boolean;
+}
+
+export interface WeeklyDeficitSummary {
+  mode: DeficitWeekMode;
+  startDate: string;
+  endDate: string;
+  rangeLabel: string;
+  maintenanceKcal: number;
+  dailyGoalPaceDeficitKcal: number;
+  dailyEffectiveDeficitKcal: number;
+  weeklyGoalPaceDeficitKcal: number;
+  weeklyEffectiveDeficitKcal: number;
+  totalDeficitKcal: number;
+  expectedDeficitThroughTodayKcal: number;
+  loggedDaysCount: number;
+  elapsedDaysCount: number;
+  isFloorClamped: boolean;
+  atGoalWeight: boolean;
+  days: DailyDeficitDay[];
 }

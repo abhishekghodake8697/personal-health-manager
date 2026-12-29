@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   ComposedChart,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,33 +24,63 @@ export function ProgressScreen({
   goalWeightKg,
 }: ProgressScreenProps) {
   const [chartMounted, setChartMounted] = useState(false);
+  const [showAllWeights, setShowAllWeights] = useState(false);
 
   useEffect(() => {
     setChartMounted(true);
   }, []);
 
-  const displayWeight =
-    summary.latestTrendWeightKg ?? summary.latestWeightKg ?? goalWeightKg;
+  const loggedPoints = useMemo(
+    () =>
+      summary.series.filter(
+        (p): p is typeof p & { rawWeightKg: number } => p.rawWeightKg !== null,
+      ),
+    [summary.series],
+  );
 
-  const weightValues = summary.series
-    .flatMap((p) => [p.rawWeightKg, p.trendWeightKg])
-    .filter((v): v is number => v !== null);
+  const displayWeight =
+    summary.latestWeightKg ?? summary.latestTrendWeightKg ?? goalWeightKg;
+
+  const weightValues = loggedPoints.map((p) => p.rawWeightKg);
 
   const minWeight =
-    weightValues.length > 0 ? Math.floor((Math.min(...weightValues) - 0.6) * 2) / 2 : 60;
+    weightValues.length > 0
+      ? Math.floor((Math.min(...weightValues) - 0.6) * 2) / 2
+      : 60;
   const maxWeight =
-    weightValues.length > 0 ? Math.ceil((Math.max(...weightValues) + 0.6) * 2) / 2 : 90;
+    weightValues.length > 0
+      ? Math.ceil((Math.max(...weightValues) + 0.6) * 2) / 2
+      : 90;
 
-  let weeklyChangeText = 'Log daily weights to build your 7-day trend';
-  if (summary.weeklyTrendChangeKg !== null) {
-    if (summary.weeklyTrendChangeKg < 0) {
-      weeklyChangeText = `Down ${Math.abs(summary.weeklyTrendChangeKg).toFixed(1)} kg this week`;
-    } else if (summary.weeklyTrendChangeKg > 0) {
-      weeklyChangeText = `Up ${summary.weeklyTrendChangeKg.toFixed(1)} kg this week`;
+  let weeklyChangeText = 'Log daily weights to track changes';
+  const latestLogged = loggedPoints[loggedPoints.length - 1];
+  const weekBackTargetIndex =
+    summary.series.length >= 8 ? summary.series.length - 8 : 0;
+  const weekBackCutoffDate = summary.series[weekBackTargetIndex]?.date;
+  const baselineLogged =
+    weekBackCutoffDate !== undefined
+      ? loggedPoints.find((p) => p.date >= weekBackCutoffDate)
+      : undefined;
+
+  const computedChange =
+    latestLogged && baselineLogged && latestLogged.date !== baselineLogged.date
+      ? Number(
+          (latestLogged.rawWeightKg - baselineLogged.rawWeightKg).toFixed(1),
+        )
+      : summary.weeklyTrendChangeKg;
+
+  if (computedChange !== null) {
+    if (computedChange < 0) {
+      weeklyChangeText = `Down ${Math.abs(computedChange).toFixed(1)} kg this week`;
+    } else if (computedChange > 0) {
+      weeklyChangeText = `Up ${computedChange.toFixed(1)} kg this week`;
     } else {
       weeklyChangeText = 'Steady this week';
     }
   }
+
+  const recentLogged = [...loggedPoints].reverse();
+  const visibleLogged = showAllWeights ? recentLogged : recentLogged.slice(0, 6);
 
   const stepsDisplay = summary.averageSteps ?? summary.stepsToday;
   const stepsRatio =
@@ -60,7 +89,14 @@ export function ProgressScreen({
   return (
     <div className="space-y-2.5">
       <GlassCard delay={0}>
-        <p className="text-[13px] font-medium text-white/65">Weight trend</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[13px] font-medium text-white/65">Weight trend</p>
+          {summary.latestTrendWeightKg !== null && (
+            <span className="text-[11px] text-white/50 tabular-nums">
+              7d avg {summary.latestTrendWeightKg.toFixed(1)} kg
+            </span>
+          )}
+        </div>
         <div className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em] text-white">
           <AnimatedNumber value={displayWeight} decimals={1} suffix=" kg" />
         </div>
@@ -104,42 +140,64 @@ export function ProgressScreen({
                     color: '#ffffff',
                   }}
                   labelStyle={{ color: '#60a5fa', fontWeight: 600 }}
-                  formatter={(value, name) => {
-                    const label =
-                      name === 'trendWeightKg' ? '7-day avg' : 'Daily';
-                    return [`${value} kg`, label];
-                  }}
+                  formatter={(value) => [`${value} kg`, 'Logged weight']}
                 />
                 <Area
                   type="monotone"
-                  dataKey="trendWeightKg"
+                  dataKey="rawWeightKg"
                   stroke="#3b82f6"
                   strokeWidth={2.5}
                   fill="url(#trendArea)"
-                  connectNulls
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="rawWeightKg"
-                  stroke="transparent"
                   dot={{
-                    r: 2,
-                    fill: 'rgba(255,255,255,0.45)',
-                    strokeWidth: 0,
+                    r: 3,
+                    fill: '#60a5fa',
+                    stroke: '#1d4ed8',
+                    strokeWidth: 1.5,
                   }}
-                  activeDot={{ r: 3.5, fill: '#60a5fa' }}
-                  connectNulls={false}
+                  activeDot={{ r: 4.5, fill: '#93c5fd', stroke: '#1d4ed8' }}
+                  connectNulls
                   isAnimationActive={false}
                 />
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center rounded-[12px] border border-white/[0.06] bg-black/20 text-[12px] text-white/45">
-              Log weight entries to plot your 7-day trend
+              Log weight entries to plot each day&apos;s weight
             </div>
           )}
         </div>
+
+        {recentLogged.length > 0 && (
+          <div className="mt-3 border-t border-white/[0.08] pt-2.5">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-medium text-white/55">
+                Daily logged weights
+              </span>
+              {recentLogged.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllWeights((v) => !v)}
+                  className="text-[11px] font-medium text-[#60a5fa] hover:underline"
+                >
+                  {showAllWeights ? 'Show fewer' : `View all (${recentLogged.length})`}
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {visibleLogged.map((pt) => (
+                <div
+                  key={pt.date}
+                  className="flex items-center justify-between rounded-[9px] border border-white/[0.06] bg-black/20 px-2.5 py-1.5 text-[11px] tabular-nums"
+                >
+                  <span className="text-white/60">{pt.label}</span>
+                  <span className="font-semibold text-white">
+                    {pt.rawWeightKg.toFixed(1)} kg
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </GlassCard>
 
       <div className="grid grid-cols-2 gap-2.5">

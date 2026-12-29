@@ -354,9 +354,21 @@ export function LogScreen({
       <GlassCard delay={0.13}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[13px] font-medium text-white/65">
-              Steps from this phone
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-[13px] font-medium text-white/65">
+                Steps from this phone
+              </p>
+              {(stepEntry?.steps ?? 0) >= 10000 && (
+                <span
+                  aria-label="10,000 steps milestone completed"
+                  title="10,000 steps milestone achieved"
+                  className="inline-flex items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
+                >
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  10k
+                </span>
+              )}
+            </div>
             <div className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em] text-white">
               <AnimatedNumber value={stepEntry?.steps ?? 0} />
             </div>
