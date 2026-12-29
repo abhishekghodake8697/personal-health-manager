@@ -221,7 +221,7 @@ describe('Screens behavior & requirements', () => {
     );
 
     expect(screen.getByText('Weekly total deficit')).toBeInTheDocument();
-    expect(screen.getByText(/5,775 kcal/)).toBeInTheDocument();
+    expect(screen.getAllByText(/5,775 kcal/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Tue, Dec 29')).toBeInTheDocument();
     expect(screen.getByText('+1,000 kcal')).toBeInTheDocument();
     expect(screen.getByText('Mon, Dec 28')).toBeInTheDocument();

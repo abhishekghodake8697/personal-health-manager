@@ -381,18 +381,52 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
       const local = await loadLocalState();
       if (!active) return;
 
-      stateRef.current = local;
-      setState(local);
+      // Ensure any locally cached months/profile from earlier unconfigured sessions get queued to sync
+      let enrichedQueue = [...local.queue];
+      if (githubConfig) {
+        if (
+          local.profile.updatedAt !== DEFAULT_PROFILE.updatedAt &&
+          !local.shas['profile.json']
+        ) {
+          enrichedQueue = enqueueSyncItem(enrichedQueue, {
+            id: 'profile',
+            kind: 'profile',
+          });
+        }
+        for (const [monthKey, m] of Object.entries(local.months)) {
+          const hasData =
+            m.calorieEntries.length > 0 ||
+            m.weightEntries.length > 0 ||
+            m.stepEntries.length > 0;
+          if (hasData && !local.shas[`data/${monthKey}.json`]) {
+            enrichedQueue = enqueueSyncItem(enrichedQueue, {
+              id: `month:${monthKey}`,
+              kind: 'month',
+              month: monthKey,
+            });
+          }
+        }
+        if (enrichedQueue.length !== local.queue.length) {
+          await saveQueueLocally(enrichedQueue);
+        }
+      }
+
+      const initialState: LocalTrackerState = {
+        ...local,
+        queue: enrichedQueue,
+      };
+      stateRef.current = initialState;
+      setState(initialState);
       setHydrated(true);
 
       setSyncStatus({
         state: githubConfig
-          ? local.queue.length > 0
+          ? initialState.queue.length > 0
             ? 'offline_queued'
             : 'idle'
           : 'unconfigured',
-        pendingCount: local.queue.length,
-        lastSyncedAt: local.lastSyncedAt,
+        pendingCount: initialState.queue.length,
+        lastSyncedAt: initialState.lastSyncedAt,
       });
 
       await Promise.all([

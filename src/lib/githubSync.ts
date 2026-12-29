@@ -36,7 +36,7 @@ const MAX_CONFLICT_RETRIES = 3;
 export function getGitHubConfig(
   env: Record<string, string | undefined> = process.env,
 ): GitHubConfig | null {
-  const fullRepo = (
+  let fullRepo = (
     env.NEXT_PUBLIC_GITHUB_REPO ??
     env.GITHUB_REPO ??
     ''
@@ -53,6 +53,13 @@ export function getGitHubConfig(
   ).trim();
 
   if (!fullRepo || !token) return null;
+
+  // Support either "owner/repo" or "https://github.com/owner/repo(.git)"
+  fullRepo = fullRepo
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+
   const parts = fullRepo.split('/').filter(Boolean);
   if (parts.length !== 2) return null;
 

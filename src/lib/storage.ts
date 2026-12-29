@@ -62,6 +62,16 @@ function isNativeCapacitor(): boolean {
   }
 }
 
+async function readPreferenceValue(key: string): Promise<string | null> {
+  if (!isNativeCapacitor()) return null;
+  try {
+    const { value } = await Preferences.get({ key });
+    return value;
+  } catch {
+    return null;
+  }
+}
+
 async function readStorageValue(key: string): Promise<string | null> {
   if (typeof window !== 'undefined' && window.localStorage) {
     const cached = window.localStorage.getItem(key);
@@ -69,18 +79,11 @@ async function readStorageValue(key: string): Promise<string | null> {
       return cached;
     }
   }
-  if (isNativeCapacitor()) {
-    try {
-      const { value } = await Preferences.get({ key });
-      if (value !== null && typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(key, value);
-      }
-      return value;
-    } catch {
-      return null;
-    }
+  const prefVal = await readPreferenceValue(key);
+  if (prefVal !== null && typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.setItem(key, prefVal);
   }
-  return null;
+  return prefVal;
 }
 
 async function writeStorageValue(key: string, value: string): Promise<void> {
@@ -105,28 +108,94 @@ function safeParseJson<T>(raw: string | null): T | null {
   }
 }
 
+async function discoverAllMonthKeys(indexedKeys: string[]): Promise<string[]> {
+  const keys = new Set<string>(indexedKeys);
+
+  if (typeof window !== 'undefined' && window.localStorage) {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(STORAGE_KEYS.monthPrefix)) {
+        keys.add(k.slice(STORAGE_KEYS.monthPrefix.length));
+      }
+    }
+  }
+
+  if (isNativeCapacitor()) {
+    try {
+      const { keys: prefKeys } = await Preferences.keys();
+      for (const k of prefKeys) {
+        if (k.startsWith(STORAGE_KEYS.monthPrefix)) {
+          keys.add(k.slice(STORAGE_KEYS.monthPrefix.length));
+        }
+      }
+    } catch {
+      // Ignore Preferences.keys failure
+    }
+  }
+
+  return Array.from(keys)
+    .filter((m) => /^\d{4}-\d{2}$/.test(m))
+    .sort();
+}
+
+function pickFresherMonth(
+  a: MonthDataFile | null,
+  b: MonthDataFile | null,
+): MonthDataFile | null {
+  if (!a) return b;
+  if (!b) return a;
+  const countA =
+    a.calorieEntries.length + a.weightEntries.length + a.stepEntries.length;
+  const countB =
+    b.calorieEntries.length + b.weightEntries.length + b.stepEntries.length;
+  if (b.updatedAt > a.updatedAt) return b;
+  if (a.updatedAt > b.updatedAt) return a;
+  return countB > countA ? b : a;
+}
+
 export async function loadLocalState(): Promise<LocalTrackerState> {
-  const [profileRaw, monthsIndexRaw, shasRaw, queueRaw, lastSyncedAt] =
+  const [profileRaw, prefProfileRaw, monthsIndexRaw, shasRaw, queueRaw, lastSyncedAt] =
     await Promise.all([
       readStorageValue(STORAGE_KEYS.profile),
+      readPreferenceValue(STORAGE_KEYS.profile),
       readStorageValue(STORAGE_KEYS.monthsIndex),
       readStorageValue(STORAGE_KEYS.shas),
       readStorageValue(STORAGE_KEYS.queue),
       readStorageValue(STORAGE_KEYS.lastSyncedAt),
     ]);
 
-  const profile = safeParseJson<UserProfile>(profileRaw) ?? DEFAULT_PROFILE;
-  const monthKeys = safeParseJson<string[]>(monthsIndexRaw) ?? [];
+  const parsedLocalProfile = safeParseJson<UserProfile>(profileRaw);
+  const parsedPrefProfile = safeParseJson<UserProfile>(prefProfileRaw);
+  const profile =
+    parsedLocalProfile && parsedPrefProfile
+      ? parsedPrefProfile.updatedAt > parsedLocalProfile.updatedAt
+        ? parsedPrefProfile
+        : parsedLocalProfile
+      : parsedLocalProfile ?? parsedPrefProfile ?? DEFAULT_PROFILE;
+
+  const indexedMonths = safeParseJson<string[]>(monthsIndexRaw) ?? [];
+  const monthKeys = await discoverAllMonthKeys(indexedMonths);
   const shas = safeParseJson<Record<string, string>>(shasRaw) ?? {};
   const queue = safeParseJson<PendingSyncItem[]>(queueRaw) ?? [];
 
   const months: Record<string, MonthDataFile> = {};
   await Promise.all(
     monthKeys.map(async (month) => {
-      const raw = await readStorageValue(`${STORAGE_KEYS.monthPrefix}${month}`);
-      const parsed = safeParseJson<MonthDataFile>(raw);
-      if (parsed && parsed.month === month) {
-        months[month] = parsed;
+      const storageKey = `${STORAGE_KEYS.monthPrefix}${month}`;
+      const lsRaw =
+        typeof window !== 'undefined' && window.localStorage
+          ? window.localStorage.getItem(storageKey)
+          : null;
+      const prefRaw = await readPreferenceValue(storageKey);
+
+      const parsedLs = safeParseJson<MonthDataFile>(lsRaw);
+      const parsedPref = safeParseJson<MonthDataFile>(prefRaw);
+      const chosen = pickFresherMonth(
+        parsedLs && parsedLs.month === month ? parsedLs : null,
+        parsedPref && parsedPref.month === month ? parsedPref : null,
+      );
+      if (chosen) {
+        months[month] = chosen;
       }
     }),
   );

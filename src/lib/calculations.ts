@@ -649,12 +649,20 @@ export function calculateProgressSummary(params: {
       ? Number((latestTrend.trendWeightKg - weekAgoTrend.trendWeightKg).toFixed(1))
       : null;
 
-  // Average intake and average deficit over completed logged days in the last 28 days
+  // Average intake and average deficit over completed logged days in the last 28 days,
+  // falling back to today's intake if only today has been logged so far.
   const statsStart = addDays(yesterdayDate, -27);
   const statsDates = getDateRange(statsStart, yesterdayDate);
-  const loggedIntakes = statsDates
+  const completedIntakes = statsDates
     .map((d) => intakeByDate.get(d))
     .filter((v): v is number => v !== undefined && v > 0);
+  const todayIntake = intakeByDate.get(todayDate);
+  const loggedIntakes =
+    completedIntakes.length > 0
+      ? completedIntakes
+      : todayIntake !== undefined && todayIntake > 0
+        ? [todayIntake]
+        : [];
 
   const averageIntakeKcal =
     loggedIntakes.length > 0
