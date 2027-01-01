@@ -24,6 +24,26 @@ allprojects {
     }
 }
 
+subprojects { proj ->
+    proj.afterEvaluate {
+        def currentMajor = JavaVersion.current().majorVersion.toInteger()
+        if (currentMajor > 21) {
+            def javaExt = proj.extensions.findByName('java')
+            if (javaExt != null && javaExt.toolchain.languageVersion.isPresent() && javaExt.toolchain.languageVersion.get().asInt() == 21) {
+                def kotlinExt = proj.extensions.findByName('kotlin')
+                if (kotlinExt != null && kotlinExt.metaClass.respondsTo(kotlinExt, 'jvmToolchain', int)) {
+                    kotlinExt.jvmToolchain(currentMajor)
+                    def jvmTargetEnum = kotlinExt.class.classLoader.loadClass('org.jetbrains.kotlin.gradle.dsl.JvmTarget')
+                    proj.tasks.matching { it.hasProperty('compilerOptions') }.configureEach { task ->
+                        task.compilerOptions.jvmTarget.set(jvmTargetEnum.JVM_21)
+                    }
+                }
+                javaExt.toolchain.languageVersion.set(JavaLanguageVersion.of(currentMajor))
+            }
+        }
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
