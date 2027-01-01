@@ -10,6 +10,7 @@ import {
   calculateTodaySummary,
   calculateTrendWeightForDate,
   calculateWeeklyDeficitSummary,
+  calculateWeeklyOverviewSummary,
   getActiveWeightsByDate,
 } from '@/lib/calculations';
 import { addDays } from '@/lib/date';
@@ -457,5 +458,48 @@ describe('Past daily steps & weekly average', () => {
     expect(prevWeek.endDate).toBe('2026-12-27');
     expect(prevWeek.weeklyAverageSteps).toBe(11200);
     expect(prevWeek.days10kMetCount).toBe(1);
+  });
+});
+
+describe('Weekly overview summary', () => {
+  it('combines weight change, calorie deficit, and step stats for a calendar week', () => {
+    const todayDate = '2027-01-03'; // Sunday
+    const weights: WeightEntry[] = [
+      makeWeightEntry('2026-12-28', 84.5),
+      makeWeightEntry('2026-12-31', 84.1),
+      makeWeightEntry('2027-01-03', 83.8),
+    ];
+    const calories: CalorieEntry[] = [
+      makeCalorieEntry('c1', '2026-12-28', 1660),
+      makeCalorieEntry('c2', '2026-12-29', 1660),
+      makeCalorieEntry('c3', '2027-01-01', 1860),
+      makeCalorieEntry('c4', '2027-01-03', 1660),
+    ];
+    const steps: StepEntry[] = [
+      makeStepEntry('2026-12-28', 10200),
+      makeStepEntry('2026-12-30', 8400),
+      makeStepEntry('2027-01-03', 11400),
+    ];
+
+    const overview = calculateWeeklyOverviewSummary({
+      profile: baseProfile,
+      calorieEntries: calories,
+      weightEntries: weights,
+      stepEntries: steps,
+      todayDate,
+      mode: 'calendar_week',
+    });
+
+    expect(overview.startDate).toBe('2026-12-28');
+    expect(overview.endDate).toBe('2027-01-03');
+    expect(overview.startWeightKg).toBe(84.5);
+    expect(overview.latestWeightKg).toBe(83.8);
+    expect(overview.weightChangeKg).toBe(-0.7);
+    expect(overview.weighInsCount).toBe(3);
+    expect(overview.calorieLoggedDaysCount).toBe(4);
+    expect(overview.totalSteps).toBe(30000);
+    expect(overview.averageSteps).toBe(10000);
+    expect(overview.days10kMet).toBe(2);
+    expect(overview.days).toHaveLength(7);
   });
 });

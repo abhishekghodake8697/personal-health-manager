@@ -9,6 +9,7 @@ import {
   calculateStepsHistorySummary,
   calculateTodaySummary,
   calculateWeeklyDeficitSummary,
+  calculateWeeklyOverviewSummary,
 } from '@/lib/calculations';
 import { addDays, getLocalTodayKey, getMonthKey } from '@/lib/date';
 import {
@@ -17,6 +18,17 @@ import {
   GitHubSyncCallbacks,
   pullRemoteState,
 } from '@/lib/githubSync';
+import {
+  addWeeklyNotificationTapListener,
+  checkWeeklyNotificationPermission,
+  DEFAULT_WEEKLY_NOTIFICATION_SETTINGS,
+  loadWeeklyNotificationSettings,
+  NotificationPermissionState,
+  requestWeeklyNotificationPermission,
+  saveWeeklyNotificationSettings,
+  syncSundayWeeklyNotification,
+  triggerTestWeeklyNotification,
+} from '@/lib/notifications';
 import {
   anchorHealthConnectTodaySteps,
   fetchHealthConnectSteps,
@@ -47,6 +59,7 @@ import {
   SyncStatus,
   TabId,
   UserProfile,
+  WeeklyNotificationSettings,
 } from '@/types/tracker';
 
 const FOREGROUND_HC_POLL_MS = 20_000;
@@ -69,6 +82,13 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   const [deficitWeekOffset, setDeficitWeekOffset] = useState<number>(0);
   const [stepsMode, setStepsMode] = useState<DeficitWeekMode>('rolling7');
   const [stepsWeekOffset, setStepsWeekOffset] = useState<number>(0);
+  const [weeklyOverviewMode, setWeeklyOverviewMode] =
+    useState<DeficitWeekMode>('calendar_week');
+  const [weeklyOverviewOffset, setWeeklyOverviewOffset] = useState<number>(0);
+  const [notificationSettings, setNotificationSettings] =
+    useState<WeeklyNotificationSettings>(DEFAULT_WEEKLY_NOTIFICATION_SETTINGS);
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermissionState>('prompt');
   const [hydrated, setHydrated] = useState(false);
 
   const [state, setState] = useState<LocalTrackerState>({
@@ -93,6 +113,9 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   const stepsSyncLockRef = useRef<Promise<void> | null>(null);
   const activeTabRef = useRef<TabId>(activeTab);
   activeTabRef.current = activeTab;
+  const onChangeTabRef = useRef(onChangeTab);
+  onChangeTabRef.current = onChangeTab;
+  const notificationPromptedRef = useRef(false);
 
   const lastStepPushRef = useRef<{ steps: number; atMs: number }>({
     steps: 0,
@@ -379,10 +402,18 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   useEffect(() => {
     let active = true;
     let stopRealtime: (() => Promise<void>) | undefined;
+    let stopNotificationListener: (() => Promise<void>) | undefined;
 
     async function init() {
-      const local = await loadLocalState();
+      const [local, savedNotifSettings, initialNotifPerm] = await Promise.all([
+        loadLocalState(),
+        loadWeeklyNotificationSettings(),
+        checkWeeklyNotificationPermission(),
+      ]);
       if (!active) return;
+
+      setNotificationSettings(savedNotifSettings);
+      setNotificationPermission(initialNotifPerm);
 
       // Ensure any locally cached months/profile from earlier unconfigured sessions get queued to sync
       let enrichedQueue = [...local.queue];
@@ -452,6 +483,15 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
           realtime.initialEvent.steps,
         );
       }
+
+      const tapHandle = await addWeeklyNotificationTapListener(() => {
+        onChangeTabRef.current('weekly');
+      });
+      stopNotificationListener = tapHandle
+        ? async () => {
+            await tapHandle.remove();
+          }
+        : undefined;
     }
 
     void init();
@@ -459,6 +499,7 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     return () => {
       active = false;
       void stopRealtime?.();
+      void stopNotificationListener?.();
     };
   }, [applyRealtimeStepUpdate, githubConfig, runGitHubSync, syncSteps]);
 
@@ -622,6 +663,63 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
       }),
     [state.profile.stepGoal, flatEntries.stepEntries, todayDate, stepsMode, stepsWeekOffset],
   );
+
+  const weeklyOverviewSummary = useMemo(
+    () =>
+      calculateWeeklyOverviewSummary({
+        profile: state.profile,
+        calorieEntries: flatEntries.calorieEntries,
+        weightEntries: flatEntries.weightEntries,
+        stepEntries: flatEntries.stepEntries,
+        todayDate,
+        mode: weeklyOverviewMode,
+        weekOffset: weeklyOverviewOffset,
+      }),
+    [
+      state.profile,
+      flatEntries,
+      todayDate,
+      weeklyOverviewMode,
+      weeklyOverviewOffset,
+    ],
+  );
+
+  const currentSundaySnapshot = useMemo(
+    () =>
+      calculateWeeklyOverviewSummary({
+        profile: state.profile,
+        calorieEntries: flatEntries.calorieEntries,
+        weightEntries: flatEntries.weightEntries,
+        stepEntries: flatEntries.stepEntries,
+        todayDate,
+        mode: 'calendar_week',
+        weekOffset: 0,
+      }),
+    [state.profile, flatEntries, todayDate],
+  );
+
+  // Sync the recurring Sunday weekly overview local notification
+  useEffect(() => {
+    if (!hydrated) return;
+    let active = true;
+    const shouldPromptOnce =
+      notificationSettings.enabled && !notificationPromptedRef.current;
+    notificationPromptedRef.current = true;
+
+    void syncSundayWeeklyNotification(
+      notificationSettings,
+      currentSundaySnapshot,
+      { requestIfPrompt: shouldPromptOnce },
+    ).then((perm) => {
+      if (active) {
+        setNotificationPermission(perm);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [hydrated, notificationSettings, currentSundaySnapshot]);
 
   const saveWeight = useCallback(
     async (date: string, weightKg: number) => {
@@ -790,6 +888,38 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     }
   }, [syncSteps]);
 
+  const updateNotificationSettings = useCallback(
+    async (next: WeeklyNotificationSettings) => {
+      setNotificationSettings(next);
+      await saveWeeklyNotificationSettings(next);
+      const perm = await syncSundayWeeklyNotification(
+        next,
+        currentSundaySnapshot,
+        { requestIfPrompt: next.enabled },
+      );
+      setNotificationPermission(perm);
+    },
+    [currentSundaySnapshot],
+  );
+
+  const handleRequestNotificationPermission = useCallback(async () => {
+    const perm = await requestWeeklyNotificationPermission();
+    setNotificationPermission(perm);
+    if (perm === 'granted' && notificationSettings.enabled) {
+      await syncSundayWeeklyNotification(
+        notificationSettings,
+        currentSundaySnapshot,
+      );
+    }
+    return perm;
+  }, [currentSundaySnapshot, notificationSettings]);
+
+  const sendTestWeeklyOverviewNotification = useCallback(async () => {
+    const result = await triggerTestWeeklyNotification(currentSundaySnapshot);
+    setNotificationPermission(result.permission);
+    return result;
+  }, [currentSundaySnapshot]);
+
   const selectedDateWeight = useMemo(() => {
     const entry = flatEntries.weightEntries.find(
       (w) => !w.deletedAt && w.date === selectedLogDate,
@@ -827,6 +957,16 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     stepsWeekOffset,
     setStepsWeekOffset,
     stepsHistorySummary,
+    weeklyOverviewMode,
+    setWeeklyOverviewMode,
+    weeklyOverviewOffset,
+    setWeeklyOverviewOffset,
+    weeklyOverviewSummary,
+    notificationSettings,
+    notificationPermission,
+    updateNotificationSettings,
+    requestNotificationPermission: handleRequestNotificationPermission,
+    sendTestWeeklyOverviewNotification,
     syncStatus,
     healthStatus,
     isSyncingSteps,

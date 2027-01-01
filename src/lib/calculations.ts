@@ -16,6 +16,8 @@ import {
   UserProfile,
   WeightEntry,
   WeeklyDeficitSummary,
+  WeeklyOverviewDay,
+  WeeklyOverviewSummary,
 } from '@/types/tracker';
 import {
   addDays,
@@ -1010,6 +1012,141 @@ export function calculateStepsHistorySummary(params: {
     elapsedDaysCount,
     daysGoalMetCount,
     days10kMetCount,
+    days,
+  };
+}
+
+/**
+ * Computes a complete weekly overview combining weight, calories/deficit, and steps
+ * for the Weekly Overview screen and Sunday notification summary.
+ */
+export function calculateWeeklyOverviewSummary(params: {
+  profile: UserProfile;
+  calorieEntries: CalorieEntry[];
+  weightEntries: WeightEntry[];
+  stepEntries: StepEntry[];
+  todayDate: string;
+  mode?: DeficitWeekMode;
+  weekOffset?: number;
+}): WeeklyOverviewSummary {
+  const {
+    profile,
+    calorieEntries,
+    weightEntries,
+    stepEntries,
+    todayDate,
+    mode = 'calendar_week',
+    weekOffset = 0,
+  } = params;
+
+  const deficitSummary = calculateWeeklyDeficitSummary({
+    profile,
+    calorieEntries,
+    weightEntries,
+    todayDate,
+    mode,
+    weekOffset,
+  });
+
+  const stepsSummary = calculateStepsHistorySummary({
+    stepGoal: profile.stepGoal,
+    stepEntries,
+    todayDate,
+    mode,
+    weekOffset,
+  });
+
+  const weightsByDate = getActiveWeightsByDate(weightEntries);
+  const progress = calculateProgressSummary({
+    profile,
+    calorieEntries,
+    weightEntries,
+    stepEntries,
+    todayDate,
+  });
+
+  const days: WeeklyOverviewDay[] = deficitSummary.days.map((d, idx) => {
+    const s = stepsSummary.days[idx];
+    const weightKg = !d.isFuture ? (weightsByDate.get(d.date) ?? null) : null;
+    return {
+      date: d.date,
+      label: d.label,
+      shortDay: d.shortDay,
+      weightKg,
+      eatenKcal: d.eatenKcal,
+      deficitKcal: d.deficitKcal,
+      steps: s?.steps ?? 0,
+      milestone10kMet: s?.milestone10kMet ?? false,
+      isToday: d.isToday,
+      isFuture: d.isFuture,
+    };
+  });
+
+  const loggedWeightsInWeek = days
+    .map((d) => d.weightKg)
+    .filter((w): w is number => w !== null);
+  const startWeightKg =
+    loggedWeightsInWeek.length > 0 ? loggedWeightsInWeek[0] : null;
+  const latestWeightInWeek =
+    loggedWeightsInWeek.length > 0
+      ? loggedWeightsInWeek[loggedWeightsInWeek.length - 1]
+      : null;
+
+  const weightChangeKg =
+    startWeightKg !== null &&
+    latestWeightInWeek !== null &&
+    loggedWeightsInWeek.length >= 2
+      ? Number((latestWeightInWeek - startWeightKg).toFixed(1))
+      : null;
+
+  const loggedIntakes = days
+    .map((d) => d.eatenKcal)
+    .filter((c): c is number => c !== null && c > 0);
+  const averageIntakeKcal =
+    loggedIntakes.length > 0
+      ? Math.round(
+          loggedIntakes.reduce((sum, val) => sum + val, 0) /
+            loggedIntakes.length,
+        )
+      : null;
+
+  const averageDeficitKcal =
+    deficitSummary.loggedDaysCount > 0
+      ? Math.round(
+          deficitSummary.totalDeficitKcal / deficitSummary.loggedDaysCount,
+        )
+      : null;
+
+  return {
+    mode,
+    startDate: deficitSummary.startDate,
+    endDate: deficitSummary.endDate,
+    rangeLabel: deficitSummary.rangeLabel,
+    startWeightKg,
+    latestWeightKg: latestWeightInWeek ?? progress.latestWeightKg,
+    weightChangeKg,
+    trendWeightKg: progress.latestTrendWeightKg,
+    weighInsCount: loggedWeightsInWeek.length,
+    distanceToGoalKg: progress.distanceToGoalKg,
+    projectedGoalDate: progress.projectedGoalDate,
+    estimatedWeeksToGoal: progress.estimatedWeeksToGoal,
+    maintenanceKcal: deficitSummary.maintenanceKcal,
+    averageIntakeKcal,
+    averageDeficitKcal,
+    totalDeficitKcal: deficitSummary.totalDeficitKcal,
+    weeklyTargetDeficitKcal: deficitSummary.weeklyEffectiveDeficitKcal,
+    estimatedFatChangeKg: Number(
+      (-deficitSummary.totalDeficitKcal / KCAL_PER_KG).toFixed(2),
+    ),
+    calorieLoggedDaysCount: deficitSummary.loggedDaysCount,
+    totalSteps: stepsSummary.totalWeeklySteps,
+    averageSteps: stepsSummary.weeklyAverageSteps,
+    stepGoal: profile.stepGoal,
+    stepLoggedDaysCount: stepsSummary.loggedDaysCount,
+    daysStepGoalMet: stepsSummary.daysGoalMetCount,
+    days10kMet: stepsSummary.days10kMetCount,
+    elapsedDaysCount: deficitSummary.elapsedDaysCount,
+    atGoalWeight: deficitSummary.atGoalWeight,
     days,
   };
 }

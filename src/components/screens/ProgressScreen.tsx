@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { CalendarRange, ChevronRight } from 'lucide-react';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -19,12 +20,14 @@ interface ProgressScreenProps {
   summary: ProgressSummary;
   goalWeightKg: number;
   theme?: GlassThemeDefinition;
+  onOpenWeeklyOverview?: () => void;
 }
 
 export function ProgressScreen({
   summary,
   goalWeightKg,
   theme = getGlassTheme(DEFAULT_GLASS_THEME),
+  onOpenWeeklyOverview,
 }: ProgressScreenProps) {
   const [chartMounted, setChartMounted] = useState(false);
   const [showAllWeights, setShowAllWeights] = useState(false);
@@ -91,6 +94,36 @@ export function ProgressScreen({
 
   return (
     <div className="space-y-2.5">
+      {onOpenWeeklyOverview && (
+        <button
+          type="button"
+          onClick={onOpenWeeklyOverview}
+          aria-label="Open Sunday weekly overview"
+          className="glass-card backdrop-blur-2xl flex w-full items-center justify-between gap-3 rounded-[16px] px-3.5 py-2.5 text-left transition-colors hover:bg-white/[0.09]"
+        >
+          <div className="flex items-center gap-2.5">
+            <span
+              style={{
+                backgroundColor: theme.accentGlow,
+                borderColor: theme.accentLight,
+                color: theme.accentLight,
+              }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
+            >
+              <CalendarRange className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-[13px] font-semibold text-white">
+                Weekly overview
+              </p>
+              <p className="text-[11px] text-white/55">
+                Sunday recap · weight, deficit &amp; steps
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-white/50" />
+        </button>
+      )}
       <GlassCard delay={0}>
         <div className="flex items-center justify-between gap-2">
           <p className="text-[13px] font-medium text-white/65">Weight trend</p>

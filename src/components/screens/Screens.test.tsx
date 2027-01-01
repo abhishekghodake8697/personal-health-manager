@@ -8,8 +8,11 @@ import { DeficitScreen } from '@/components/screens/DeficitScreen';
 import { StepsScreen } from '@/components/screens/StepsScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
+import { WeeklyOverviewScreen } from '@/components/screens/WeeklyOverviewScreen';
 import { BottomNav } from '@/components/BottomNav';
 import HomePage from '@/app/page';
+import { calculateWeeklyOverviewSummary } from '@/lib/calculations';
+import { DEFAULT_WEEKLY_NOTIFICATION_SETTINGS } from '@/lib/notifications';
 import {
   CalorieEntry,
   ProgressSummary,
@@ -397,5 +400,134 @@ describe('Screens behavior & requirements', () => {
     });
     fireEvent.click(profileBtn);
     expect(screen.getByRole('heading', { name: 'Your goal' })).toBeInTheDocument();
+  });
+
+  it('renders WeeklyOverviewScreen with progress stats, Sunday reminder controls, and header access', () => {
+    const overviewSummary = calculateWeeklyOverviewSummary({
+      profile: {
+        sex: 'male',
+        age: 30,
+        heightCm: 178,
+        currentWeightKg: 82,
+        goalWeightKg: 75,
+        weeklyLossKg: 0.5,
+        activityLevel: 'moderate',
+        stepGoal: 10000,
+        updatedAt: '2026-12-30T10:00:00.000Z',
+      },
+      weightEntries: [
+        {
+          id: 'w-mon',
+          date: '2026-12-28',
+          weightKg: 82.4,
+          updatedAt: '2026-12-28T08:00:00.000Z',
+        },
+        {
+          id: 'w-sun',
+          date: '2027-01-03',
+          weightKg: 81.8,
+          updatedAt: '2027-01-03T08:00:00.000Z',
+        },
+      ],
+      calorieEntries: [
+        {
+          id: 'c-mon',
+          date: '2026-12-28',
+          calories: 2000,
+          createdAt: '2026-12-28T12:00:00.000Z',
+          updatedAt: '2026-12-28T12:00:00.000Z',
+        },
+        {
+          id: 'c-tue',
+          date: '2026-12-29',
+          calories: 2100,
+          createdAt: '2026-12-29T12:00:00.000Z',
+          updatedAt: '2026-12-29T12:00:00.000Z',
+        },
+      ],
+      stepEntries: [
+        {
+          id: 's-mon',
+          date: '2026-12-28',
+          steps: 10450,
+          source: 'health_connect',
+          updatedAt: '2026-12-28T20:00:00.000Z',
+        },
+        {
+          id: 's-tue',
+          date: '2026-12-29',
+          steps: 8550,
+          source: 'health_connect',
+          updatedAt: '2026-12-29T20:00:00.000Z',
+        },
+      ],
+      todayDate: '2027-01-03',
+      mode: 'calendar_week',
+      weekOffset: 0,
+    });
+
+    const onUpdateSettings = vi.fn();
+    const onSendTest = vi.fn(async () => ({
+      sent: false,
+      permission: 'unsupported' as const,
+    }));
+
+    const { unmount } = render(
+      <WeeklyOverviewScreen
+        summary={overviewSummary}
+        weeklyLossKg={0.5}
+        mode="calendar_week"
+        weekOffset={0}
+        onChangeMode={vi.fn()}
+        onChangeWeekOffset={vi.fn()}
+        notificationSettings={DEFAULT_WEEKLY_NOTIFICATION_SETTINGS}
+        notificationPermission="prompt"
+        onUpdateNotificationSettings={onUpdateSettings}
+        onRequestNotificationPermission={vi.fn()}
+        onSendTestNotification={onSendTest}
+      />,
+    );
+
+    expect(screen.getByText('Sunday recap')).toBeInTheDocument();
+    expect(screen.getByText('81.8 kg')).toBeInTheDocument();
+    expect(screen.getByText('-0.6 kg')).toBeInTheDocument();
+    expect(screen.getByText('10,450 steps')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('10,000 steps milestone on Mon, Dec 28'),
+    ).toBeInTheDocument();
+
+    const reminderSwitch = screen.getByRole('switch', {
+      name: 'Enable Sunday weekly overview notification',
+    });
+    expect(reminderSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(reminderSwitch);
+    expect(onUpdateSettings).toHaveBeenCalledWith({
+      enabled: false,
+      hour: 20,
+      minute: 0,
+    });
+
+    fireEvent.change(screen.getByLabelText('Sunday reminder time'), {
+      target: { value: '19:30' },
+    });
+    expect(onUpdateSettings).toHaveBeenCalledWith({
+      enabled: true,
+      hour: 19,
+      minute: 30,
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Send test weekly notification' }),
+    );
+    expect(onSendTest).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(<HomePage />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open weekly overview' }),
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Weekly overview' }),
+    ).toBeInTheDocument();
   });
 });

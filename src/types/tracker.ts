@@ -7,7 +7,14 @@ export type ActivityLevel =
   | 'active'
   | 'very_active';
 
-export type TabId = 'today' | 'log' | 'deficit' | 'steps' | 'progress' | 'goal';
+export type TabId =
+  | 'today'
+  | 'log'
+  | 'deficit'
+  | 'steps'
+  | 'progress'
+  | 'weekly'
+  | 'goal';
 
 export interface UserProfile {
   heightCm: number;
@@ -223,4 +230,54 @@ export interface StepsHistorySummary {
   daysGoalMetCount: number;
   days10kMetCount: number;
   days: DailyStepHistoryDay[];
+}
+
+export interface WeeklyNotificationSettings {
+  enabled: boolean;
+  hour: number;
+  minute: number;
+}
+
+export interface WeeklyOverviewDay {
+  date: string;
+  label: string;
+  shortDay: string;
+  weightKg: number | null;
+  eatenKcal: number | null;
+  deficitKcal: number | null;
+  steps: number;
+  milestone10kMet: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+export interface WeeklyOverviewSummary {
+  mode: DeficitWeekMode;
+  startDate: string;
+  endDate: string;
+  rangeLabel: string;
+  startWeightKg: number | null;
+  latestWeightKg: number | null;
+  weightChangeKg: number | null;
+  trendWeightKg: number | null;
+  weighInsCount: number;
+  distanceToGoalKg: number;
+  projectedGoalDate: string | null;
+  estimatedWeeksToGoal: number | null;
+  maintenanceKcal: number;
+  averageIntakeKcal: number | null;
+  averageDeficitKcal: number | null;
+  totalDeficitKcal: number;
+  weeklyTargetDeficitKcal: number;
+  estimatedFatChangeKg: number;
+  calorieLoggedDaysCount: number;
+  totalSteps: number;
+  averageSteps: number;
+  stepGoal: number;
+  stepLoggedDaysCount: number;
+  daysStepGoalMet: number;
+  days10kMet: number;
+  elapsedDaysCount: number;
+  atGoalWeight: boolean;
+  days: WeeklyOverviewDay[];
 }

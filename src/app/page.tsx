@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, User } from 'lucide-react';
+import { ArrowLeft, CalendarRange, User } from 'lucide-react';
 import { BottomNav } from '@/components/BottomNav';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { TodayScreen } from '@/components/screens/TodayScreen';
@@ -10,6 +10,7 @@ import { LogScreen } from '@/components/screens/LogScreen';
 import { DeficitScreen } from '@/components/screens/DeficitScreen';
 import { StepsScreen } from '@/components/screens/StepsScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
+import { WeeklyOverviewScreen } from '@/components/screens/WeeklyOverviewScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { useTrackerStore } from '@/hooks/useTrackerStore';
 import {
@@ -28,6 +29,7 @@ const SCREEN_TITLES: Record<TabId, string> = {
   deficit: 'Deficit',
   steps: 'Steps',
   progress: 'Progress',
+  weekly: 'Weekly overview',
   goal: 'Your goal',
 };
 
@@ -83,7 +85,7 @@ function TrackerShell() {
   const [themeId, setThemeId] = useState<GlassThemeId>(DEFAULT_GLASS_THEME);
   const lastMainTabRef = useRef<TabId>('today');
   const prefersReducedMotion = useReducedMotion();
-  const store = useTrackerStore(activeTab, setActiveTab);
+  const store = useTrackerStore(activeTab, handleNavigateFromStore);
 
   const activeTheme = useMemo(() => getGlassTheme(themeId), [themeId]);
 
@@ -106,22 +108,52 @@ function TrackerShell() {
   }
 
   function handleSelectTab(next: TabId) {
-    if (next !== 'goal') {
+    if (next !== 'goal' && next !== 'weekly') {
       lastMainTabRef.current = next;
     }
     setActiveTab(next);
+  }
+
+  function handleNavigateFromStore(next: TabId) {
+    if (next === 'weekly') {
+      if (activeTab !== 'goal' && activeTab !== 'weekly') {
+        lastMainTabRef.current = activeTab;
+      }
+      setActiveTab('weekly');
+      return;
+    }
+    if (next === 'today' && (activeTab === 'goal' || activeTab === 'weekly')) {
+      setActiveTab(lastMainTabRef.current);
+      return;
+    }
+    handleSelectTab(next);
+  }
+
+  function handleToggleWeeklyOverview() {
+    if (activeTab === 'weekly') {
+      setActiveTab(lastMainTabRef.current);
+    } else {
+      if (activeTab !== 'goal') {
+        lastMainTabRef.current = activeTab;
+      }
+      setActiveTab('weekly');
+    }
   }
 
   function handleToggleGoalProfile() {
     if (activeTab === 'goal') {
       setActiveTab(lastMainTabRef.current);
     } else {
-      lastMainTabRef.current = activeTab;
+      if (activeTab !== 'weekly') {
+        lastMainTabRef.current = activeTab;
+      }
       setActiveTab('goal');
     }
   }
 
   const isGoalOpen = activeTab === 'goal';
+  const isWeeklyOpen = activeTab === 'weekly';
+  const isOverlayScreen = isGoalOpen || isWeeklyOpen;
 
   return (
     <div
@@ -132,27 +164,54 @@ function TrackerShell() {
       className="mx-auto min-h-[100dvh] max-w-[400px] px-3.5"
     >
       <header className="mb-4 flex items-center justify-between gap-2 pt-2">
-        <div className="flex items-center gap-2">
-          {isGoalOpen && (
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {isOverlayScreen && (
             <button
               type="button"
               onClick={() => setActiveTab(lastMainTabRef.current)}
-              aria-label="Back from goal settings"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/80 hover:bg-white/[0.1] hover:text-white"
+              aria-label={
+                isWeeklyOpen
+                  ? 'Back from weekly overview'
+                  : 'Back from goal settings'
+              }
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/80 hover:bg-white/[0.1] hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
           )}
-          <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
+          <h1 className="truncate text-[22px] sm:text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
             {SCREEN_TITLES[activeTab]}
           </h1>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <SyncBadge
             status={store.syncStatus}
             onRetry={() => void store.retrySync()}
           />
+          <motion.button
+            type="button"
+            onClick={handleToggleWeeklyOverview}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
+            aria-label="Open weekly overview"
+            aria-pressed={isWeeklyOpen}
+            style={
+              isWeeklyOpen
+                ? {
+                    borderColor: activeTheme.accentLight,
+                    backgroundColor: activeTheme.accentGlow,
+                    color: activeTheme.accentLight,
+                  }
+                : undefined
+            }
+            className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl transition-colors ${
+              isWeeklyOpen
+                ? ''
+                : 'border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/[0.12] hover:text-white'
+            }`}
+          >
+            <CalendarRange className="h-4 w-4" />
+          </motion.button>
           <ThemeSwitcher
             activeTheme={themeId}
             onSelectTheme={handleChangeTheme}
@@ -255,6 +314,25 @@ function TrackerShell() {
                 summary={store.progressSummary}
                 goalWeightKg={store.profile.goalWeightKg}
                 theme={activeTheme}
+                onOpenWeeklyOverview={() => handleNavigateFromStore('weekly')}
+              />
+            )}
+
+            {activeTab === 'weekly' && (
+              <WeeklyOverviewScreen
+                summary={store.weeklyOverviewSummary}
+                weeklyLossKg={store.profile.weeklyLossKg}
+                mode={store.weeklyOverviewMode}
+                weekOffset={store.weeklyOverviewOffset}
+                onChangeMode={store.setWeeklyOverviewMode}
+                onChangeWeekOffset={store.setWeeklyOverviewOffset}
+                notificationSettings={store.notificationSettings}
+                notificationPermission={store.notificationPermission}
+                onUpdateNotificationSettings={store.updateNotificationSettings}
+                onRequestNotificationPermission={
+                  store.requestNotificationPermission
+                }
+                onSendTestNotification={store.sendTestWeeklyOverviewNotification}
               />
             )}
 

@@ -8,15 +8,16 @@ A personal, single-user weight, calorie, and step tracker built with Next.js (Ap
 2. **Log**: Daily weight entry, calorie entries with optional food names (add, inline edit, delete with tombstone preservation), date switcher, and Health Connect step sync with manual fallback.
 3. **Deficit**: Day-wise calorie deficit breakdown, weekly total deficit, and comparison against the weekly deficit target required by your goal weight loss pace (supports Last 7 days and Mon–Sun calendar weeks).
 4. **Steps**: Past daily steps log, weekly average steps, weekly step bar chart, and 10k milestone counts (supports Last 7 days and Mon–Sun calendar weeks).
-5. **Progress**: Daily logged weight chart and day-wise logged entries (with 7-day trend average context), average intake, average deficit, 7-day average steps, distance to goal, and projected goal date.
-6. **Goal** (opened from the top-right profile icon): Height, age, sex, activity level, current weight, goal weight, weekly loss rate presets/custom input, and daily step goal, with live safety floor clamping (`1500 kcal` male / `1200 kcal` female), achievable rate calculation, `> 1% body weight/week` warning, and automatic maintenance switch at goal weight.
+5. **Progress**: Daily logged weight chart and day-wise logged entries (with 7-day trend average context), average intake, average deficit, 7-day average steps, distance to goal, and projected goal date, plus quick access to Weekly overview.
+6. **Weekly overview** (opened from the top-right calendar icon, Progress screen, or tapping the recurring Sunday notification): Full weekly summary covering weight change, calorie deficit pace, estimated fat change, 7-day trend & goal trajectory, steps consistency, combined day-by-day breakdown, and customizable Sunday reminder schedule with test notification trigger.
+7. **Goal & Themes** (opened from the top-right palette & profile icons): 7 frosted-glass UI themes (Cobalt, Crimson, Emerald, Violet, Amber, Cyan, and Neutral Gray) plus height, age, sex, activity level, current weight, goal weight, weekly loss rate presets/custom input, and daily step goal with live safety floor clamping (`1500 kcal` male / `1200 kcal` female), achievable rate calculation, `> 1% body weight/week` warning, and automatic maintenance switch at goal weight.
 
 ## Architecture & Build Order
 
-1. **Calculations** (`src/lib/calculations.ts`, `src/lib/calculations.test.ts`): Pure functions for 7-day trend weight, Mifflin-St Jeor initial maintenance, adaptive 14–28 day maintenance (`average intake - trend weight change * 7700 / days`, excluding unlogged days and keeping prior estimates on sparse data), safety floors, >1% rate warnings, and goal projections.
-2. **Screens** (`src/components/screens/TodayScreen.tsx`, `LogScreen.tsx`, `ProgressScreen.tsx`, `GoalScreen.tsx`): Dark glass mobile UI with bottom navigation (`src/components/BottomNav.tsx`).
+1. **Calculations** (`src/lib/calculations.ts`, `src/lib/calculations.test.ts`): Pure functions for 7-day trend weight, Mifflin-St Jeor initial maintenance, adaptive 14–28 day maintenance (`average intake - trend weight change * 7700 / days`, excluding unlogged days and keeping prior estimates on sparse data), safety floors, >1% rate warnings, weekly deficit/steps/overview aggregations, and goal projections.
+2. **Screens** (`src/components/screens/TodayScreen.tsx`, `LogScreen.tsx`, `DeficitScreen.tsx`, `StepsScreen.tsx`, `ProgressScreen.tsx`, `WeeklyOverviewScreen.tsx`, `GoalScreen.tsx`): Dark glass mobile UI with bottom navigation (`src/components/BottomNav.tsx`).
 3. **Storage & Sync** (`src/lib/storage.ts`, `src/lib/githubSync.ts`, `src/lib/githubSync.test.ts`): Local-first storage (`localStorage` + `@capacitor/preferences`), offline sync queue, SHA-verified GitHub Contents API updates for `profile.json` and `data/YYYY-MM.json`, and 409/422 conflict re-fetch + merge by entry ID & timestamp (keeping deletions).
-4. **Steps** (`src/lib/steps.ts`, `src/lib/steps.test.ts`, `android/app/src/main/java/com/personal/healthtracker/RealtimeStepsPlugin.java`): `@capgo/capacitor-health` integration reading deduplicated daily step totals from Android Health Connect (today + past days) synced on open, resume, and foreground polling, combined with a native Android `Sensor.TYPE_STEP_COUNTER` listener (`ACTIVITY_RECOGNITION`) for real-time step updates without double-counting, plus manual step fallback.
+4. **Steps & Notifications** (`src/lib/steps.ts`, `src/lib/steps.test.ts`, `src/lib/notifications.ts`, `src/lib/notifications.test.ts`, `android/app/src/main/java/com/personal/healthtracker/RealtimeStepsPlugin.java`): `@capgo/capacitor-health` integration reading deduplicated daily step totals from Android Health Connect (today + past days) synced on open, resume, and foreground polling, combined with a native Android `Sensor.TYPE_STEP_COUNTER` listener (`ACTIVITY_RECOGNITION`) for real-time step updates, manual fallback, and recurring Sunday local notifications via `@capacitor/local-notifications`.
 5. **Animations** (`src/components/ui/GlassCard.tsx`, `ProgressBar.tsx`, `AnimatedNumber.tsx`, `src/app/page.tsx`): GPU-friendly Framer Motion transforms (`scaleX` progress bars, count-ups, page transitions, button presses) honoring `prefers-reduced-motion`.
 
 ---
@@ -45,15 +46,16 @@ The app stores and syncs:
 
 ---
 
-## 2. Health Connect Permissions & Privacy Rationale
+## 2. Permissions, Notifications & Health Connect
 
-Android Health Connect integration uses `@capgo/capacitor-health` (`READ_STEPS` and optional `READ_HEALTH_DATA_HISTORY` for >30 day history):
+Android Health Connect integration uses `@capgo/capacitor-health` (`READ_STEPS` and optional `READ_HEALTH_DATA_HISTORY` for >30 day history), and recurring Sunday weekly overview notifications use `@capacitor/local-notifications`:
 
 - Minimum Android SDK is configured as **`minSdkVersion = 26`** (Android 8.0) in `android/variables.gradle`.
 - Permissions declared in `android/app/src/main/AndroidManifest.xml`:
   - `android.permission.ACTIVITY_RECOGNITION` (live hardware step counter updates while the app is open)
   - `android.permission.health.READ_STEPS`
   - `android.permission.health.READ_HEALTH_DATA_HISTORY`
+  - `android.permission.POST_NOTIFICATIONS` (Sunday weekly progress recap notification; tapping it opens the **Weekly overview** screen)
 - The rationale & Android 14+ permission usage activities are registered automatically by `@capgo/capacitor-health`, and load the local privacy policy page bundled from `public/privacypolicy.html` (`file:///android_asset/public/privacypolicy.html`).
 - **On your phone**:
   - Android 14+ includes Health Connect in system settings (`Settings → Security & privacy → Privacy controls → Health Connect`).
