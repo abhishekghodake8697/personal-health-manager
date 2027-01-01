@@ -12,8 +12,8 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'today', label: 'Today' },
   { id: 'log', label: 'Log' },
   { id: 'deficit', label: 'Deficit' },
+  { id: 'steps', label: 'Steps' },
   { id: 'progress', label: 'Progress' },
-  { id: 'goal', label: 'Goal' },
 ];
 
 export function BottomNav({ activeTab, onChange }: BottomNavProps) {

@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, User } from 'lucide-react';
 import { BottomNav } from '@/components/BottomNav';
 import { TodayScreen } from '@/components/screens/TodayScreen';
 import { LogScreen } from '@/components/screens/LogScreen';
 import { DeficitScreen } from '@/components/screens/DeficitScreen';
+import { StepsScreen } from '@/components/screens/StepsScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { useTrackerStore } from '@/hooks/useTrackerStore';
@@ -15,6 +17,7 @@ const SCREEN_TITLES: Record<TabId, string> = {
   today: 'Today',
   log: 'Log',
   deficit: 'Deficit',
+  steps: 'Steps',
   progress: 'Progress',
   goal: 'Your goal',
 };
@@ -63,8 +66,27 @@ function SyncBadge({
 
 function TrackerShell() {
   const [activeTab, setActiveTab] = useState<TabId>('today');
+  const lastMainTabRef = useRef<TabId>('today');
   const prefersReducedMotion = useReducedMotion();
   const store = useTrackerStore(activeTab, setActiveTab);
+
+  function handleSelectTab(next: TabId) {
+    if (next !== 'goal') {
+      lastMainTabRef.current = next;
+    }
+    setActiveTab(next);
+  }
+
+  function handleToggleGoalProfile() {
+    if (activeTab === 'goal') {
+      setActiveTab(lastMainTabRef.current);
+    } else {
+      lastMainTabRef.current = activeTab;
+      setActiveTab('goal');
+    }
+  }
+
+  const isGoalOpen = activeTab === 'goal';
 
   return (
     <div
@@ -74,11 +96,43 @@ function TrackerShell() {
       }}
       className="mx-auto min-h-[100dvh] max-w-[400px] px-3.5"
     >
-      <header className="mb-4 flex items-center justify-between pt-2">
-        <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
-          {SCREEN_TITLES[activeTab]}
-        </h1>
-        <SyncBadge status={store.syncStatus} onRetry={() => void store.retrySync()} />
+      <header className="mb-4 flex items-center justify-between gap-2 pt-2">
+        <div className="flex items-center gap-2">
+          {isGoalOpen && (
+            <button
+              type="button"
+              onClick={() => setActiveTab(lastMainTabRef.current)}
+              aria-label="Back from goal settings"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/80 hover:bg-white/[0.1] hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-white">
+            {SCREEN_TITLES[activeTab]}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <SyncBadge
+            status={store.syncStatus}
+            onRetry={() => void store.retrySync()}
+          />
+          <motion.button
+            type="button"
+            onClick={handleToggleGoalProfile}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
+            aria-label="Open goal and profile settings"
+            aria-pressed={isGoalOpen}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl transition-colors ${
+              isGoalOpen
+                ? 'border-[#60a5fa]/60 bg-[#1d4ed8]/35 text-[#60a5fa]'
+                : 'border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/[0.12] hover:text-white'
+            }`}
+          >
+            <User className="h-4 w-4" />
+          </motion.button>
+        </div>
       </header>
 
       <main>
@@ -135,6 +189,18 @@ function TrackerShell() {
               />
             )}
 
+            {activeTab === 'steps' && (
+              <StepsScreen
+                summary={store.stepsHistorySummary}
+                mode={store.stepsMode}
+                weekOffset={store.stepsWeekOffset}
+                isSyncingSteps={store.isSyncingSteps}
+                onChangeMode={store.setStepsMode}
+                onChangeWeekOffset={store.setStepsWeekOffset}
+                onSyncSteps={store.syncSteps}
+              />
+            )}
+
             {activeTab === 'progress' && (
               <ProgressScreen
                 summary={store.progressSummary}
@@ -155,7 +221,7 @@ function TrackerShell() {
         </AnimatePresence>
       </main>
 
-      <BottomNav activeTab={activeTab} onChange={setActiveTab} />
+      <BottomNav activeTab={activeTab} onChange={handleSelectTab} />
     </div>
   );
 }

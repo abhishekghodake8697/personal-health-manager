@@ -3,11 +3,14 @@ import {
   AdaptiveMaintenanceResult,
   CalorieEntry,
   DailyDeficitDay,
+  DailyStepHistoryDay,
   DailyTargetResult,
   DeficitWeekMode,
   ProgressSummary,
   Sex,
   StepEntry,
+  StepSource,
+  StepsHistorySummary,
   TodaySummary,
   TrendPoint,
   UserProfile,
@@ -900,6 +903,113 @@ export function calculateWeeklyDeficitSummary(params: {
     elapsedDaysCount,
     isFloorClamped: target.isFloorClamped,
     atGoalWeight: target.atGoalWeight,
+    days,
+  };
+}
+
+/**
+ * Computes day-wise step counts and weekly average steps for a 7-day window.
+ */
+export function calculateStepsHistorySummary(params: {
+  stepGoal: number;
+  stepEntries: StepEntry[];
+  todayDate: string;
+  mode?: DeficitWeekMode;
+  weekOffset?: number;
+}): StepsHistorySummary {
+  const {
+    stepGoal,
+    stepEntries,
+    todayDate,
+    mode = 'rolling7',
+    weekOffset = 0,
+  } = params;
+
+  const entriesByDate = new Map<string, { steps: number; source: StepSource }>();
+  for (const entry of stepEntries) {
+    if (!entry.deletedAt && Number.isFinite(entry.steps) && entry.steps >= 0) {
+      entriesByDate.set(entry.date, {
+        steps: Math.round(entry.steps),
+        source: entry.source,
+      });
+    }
+  }
+
+  let startDate: string;
+  let endDate: string;
+
+  if (mode === 'calendar_week') {
+    const todayObj = parseDateKey(todayDate);
+    const dayOfWeek = todayObj.getDay();
+    const mondayShift = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const currentMonday = addDays(todayDate, mondayShift);
+    startDate = addDays(currentMonday, weekOffset * 7);
+    endDate = addDays(startDate, 6);
+  } else {
+    endDate = addDays(todayDate, weekOffset * 7);
+    startDate = addDays(endDate, -6);
+  }
+
+  const dates = getDateRange(startDate, endDate);
+  let totalWeeklySteps = 0;
+  let loggedDaysCount = 0;
+  let elapsedDaysCount = 0;
+  let daysGoalMetCount = 0;
+  let days10kMetCount = 0;
+
+  const days: DailyStepHistoryDay[] = dates.map((date) => {
+    const parsed = parseDateKey(date);
+    const shortDay = parsed.toLocaleDateString('en-US', { weekday: 'short' });
+    const label = `${shortDay}, ${formatShortDate(date)}`;
+    const isToday = date === todayDate;
+    const isFuture = date > todayDate;
+
+    if (!isFuture) {
+      elapsedDaysCount += 1;
+    }
+
+    const record = !isFuture ? entriesByDate.get(date) : undefined;
+    const steps = record?.steps ?? 0;
+    const source = record?.source ?? null;
+
+    if (!isFuture && record && steps > 0) {
+      totalWeeklySteps += steps;
+      loggedDaysCount += 1;
+    }
+
+    const goalMet = !isFuture && stepGoal > 0 && steps >= stepGoal;
+    const milestone10kMet = !isFuture && steps >= 10000;
+    if (goalMet) daysGoalMetCount += 1;
+    if (milestone10kMet) days10kMetCount += 1;
+
+    return {
+      date,
+      label,
+      shortDay,
+      steps,
+      source,
+      goalMet,
+      milestone10kMet,
+      isToday,
+      isFuture,
+    };
+  });
+
+  const weeklyAverageSteps =
+    loggedDaysCount > 0 ? Math.round(totalWeeklySteps / loggedDaysCount) : 0;
+
+  return {
+    mode,
+    startDate,
+    endDate,
+    rangeLabel: `${formatShortDate(startDate)} – ${formatShortDate(endDate)}`,
+    stepGoal,
+    weeklyAverageSteps,
+    totalWeeklySteps,
+    loggedDaysCount,
+    elapsedDaysCount,
+    daysGoalMetCount,
+    days10kMetCount,
     days,
   };
 }

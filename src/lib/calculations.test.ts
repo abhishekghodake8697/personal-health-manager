@@ -6,6 +6,7 @@ import {
   calculateInitialMaintenance,
   calculateProgressSummary,
   calculateRequiredDailyDeficit,
+  calculateStepsHistorySummary,
   calculateTodaySummary,
   calculateTrendWeightForDate,
   calculateWeeklyDeficitSummary,
@@ -393,5 +394,68 @@ describe('Weekly & daily deficit breakdown', () => {
     expect(cal.weeklyGoalPaceDeficitKcal).toBe(5775);
     expect(cal.days[6].isFuture).toBe(true);
     expect(cal.days[6].deficitKcal).toBeNull();
+  });
+});
+
+describe('Past daily steps & weekly average', () => {
+  it('computes daily step history across year boundary and weekly average across active days', () => {
+    const todayDate = '2027-01-01';
+    const steps: StepEntry[] = [
+      makeStepEntry('2026-12-26', 8000),
+      makeStepEntry('2026-12-28', 10500),
+      makeStepEntry('2026-12-29', 12000),
+      makeStepEntry('2026-12-30', 7500),
+      makeStepEntry('2027-01-01', 10000),
+    ];
+
+    const res = calculateStepsHistorySummary({
+      stepGoal: 10000,
+      stepEntries: steps,
+      todayDate,
+      mode: 'rolling7',
+    });
+
+    expect(res.startDate).toBe('2026-12-26');
+    expect(res.endDate).toBe('2027-01-01');
+    expect(res.loggedDaysCount).toBe(5);
+    expect(res.totalWeeklySteps).toBe(48000);
+    expect(res.weeklyAverageSteps).toBe(9600);
+    expect(res.days10kMetCount).toBe(3);
+    expect(res.days.find((d) => d.date === '2026-12-29')?.milestone10kMet).toBe(true);
+    expect(res.days.find((d) => d.date === '2026-12-31')?.steps).toBe(0);
+  });
+
+  it('supports Mon-Sun calendar week mode and browsing previous weeks', () => {
+    const todayDate = '2027-01-01'; // Friday
+    const steps: StepEntry[] = [
+      makeStepEntry('2026-12-24', 11200), // previous week Thu
+      makeStepEntry('2026-12-28', 9000), // current Mon
+      makeStepEntry('2027-01-01', 10200), // current Fri
+    ];
+
+    const currentWeek = calculateStepsHistorySummary({
+      stepGoal: 10000,
+      stepEntries: steps,
+      todayDate,
+      mode: 'calendar_week',
+      weekOffset: 0,
+    });
+    expect(currentWeek.startDate).toBe('2026-12-28');
+    expect(currentWeek.endDate).toBe('2027-01-03');
+    expect(currentWeek.elapsedDaysCount).toBe(5);
+    expect(currentWeek.weeklyAverageSteps).toBe(9600);
+    expect(currentWeek.days[6].isFuture).toBe(true);
+
+    const prevWeek = calculateStepsHistorySummary({
+      stepGoal: 10000,
+      stepEntries: steps,
+      todayDate,
+      mode: 'calendar_week',
+      weekOffset: -1,
+    });
+    expect(prevWeek.startDate).toBe('2026-12-21');
+    expect(prevWeek.endDate).toBe('2026-12-27');
+    expect(prevWeek.weeklyAverageSteps).toBe(11200);
+    expect(prevWeek.days10kMetCount).toBe(1);
   });
 });

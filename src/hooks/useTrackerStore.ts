@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import {
   calculateAdaptiveMaintenance,
   calculateProgressSummary,
+  calculateStepsHistorySummary,
   calculateTodaySummary,
   calculateWeeklyDeficitSummary,
 } from '@/lib/calculations';
@@ -66,6 +67,8 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
   );
   const [deficitMode, setDeficitMode] = useState<DeficitWeekMode>('rolling7');
   const [deficitWeekOffset, setDeficitWeekOffset] = useState<number>(0);
+  const [stepsMode, setStepsMode] = useState<DeficitWeekMode>('rolling7');
+  const [stepsWeekOffset, setStepsWeekOffset] = useState<number>(0);
   const [hydrated, setHydrated] = useState(false);
 
   const [state, setState] = useState<LocalTrackerState>({
@@ -608,6 +611,18 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     [state.profile, flatEntries, todayDate, deficitMode, deficitWeekOffset],
   );
 
+  const stepsHistorySummary = useMemo(
+    () =>
+      calculateStepsHistorySummary({
+        stepGoal: state.profile.stepGoal,
+        stepEntries: flatEntries.stepEntries,
+        todayDate,
+        mode: stepsMode,
+        weekOffset: stepsWeekOffset,
+      }),
+    [state.profile.stepGoal, flatEntries.stepEntries, todayDate, stepsMode, stepsWeekOffset],
+  );
+
   const saveWeight = useCallback(
     async (date: string, weightKg: number) => {
       const nowIso = new Date().toISOString();
@@ -807,6 +822,11 @@ export function useTrackerStore(activeTab: TabId, onChangeTab: (tab: TabId) => v
     deficitWeekOffset,
     setDeficitWeekOffset,
     weeklyDeficitSummary,
+    stepsMode,
+    setStepsMode,
+    stepsWeekOffset,
+    setStepsWeekOffset,
+    stepsHistorySummary,
     syncStatus,
     healthStatus,
     isSyncingSteps,

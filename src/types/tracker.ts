@@ -7,7 +7,7 @@ export type ActivityLevel =
   | 'active'
   | 'very_active';
 
-export type TabId = 'today' | 'log' | 'deficit' | 'progress' | 'goal';
+export type TabId = 'today' | 'log' | 'deficit' | 'steps' | 'progress' | 'goal';
 
 export interface UserProfile {
   heightCm: number;
@@ -196,4 +196,31 @@ export interface WeeklyDeficitSummary {
   isFloorClamped: boolean;
   atGoalWeight: boolean;
   days: DailyDeficitDay[];
+}
+
+export interface DailyStepHistoryDay {
+  date: string;
+  label: string;
+  shortDay: string;
+  steps: number;
+  source: StepSource | null;
+  goalMet: boolean;
+  milestone10kMet: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+export interface StepsHistorySummary {
+  mode: DeficitWeekMode;
+  startDate: string;
+  endDate: string;
+  rangeLabel: string;
+  stepGoal: number;
+  weeklyAverageSteps: number;
+  totalWeeklySteps: number;
+  loggedDaysCount: number;
+  elapsedDaysCount: number;
+  daysGoalMetCount: number;
+  days10kMetCount: number;
+  days: DailyStepHistoryDay[];
 }

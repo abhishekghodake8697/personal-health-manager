@@ -5,11 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TodayScreen } from '@/components/screens/TodayScreen';
 import { LogScreen } from '@/components/screens/LogScreen';
 import { DeficitScreen } from '@/components/screens/DeficitScreen';
+import { StepsScreen } from '@/components/screens/StepsScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
+import { BottomNav } from '@/components/BottomNav';
+import HomePage from '@/app/page';
 import {
   CalorieEntry,
   ProgressSummary,
+  StepsHistorySummary,
   TodaySummary,
   UserProfile,
   WeeklyDeficitSummary,
@@ -290,5 +294,92 @@ describe('Screens behavior & requirements', () => {
     expect(screen.getByText('84.1 kg')).toBeInTheDocument();
     expect(screen.getByText('Steps (7-day average)')).toBeInTheDocument();
     expect(screen.getByText(/Projected Mar 21, 2027/)).toBeInTheDocument();
+  });
+
+  it('renders Steps screen with weekly average, past daily steps, and 10k milestone ticks', () => {
+    const stepsSummary: StepsHistorySummary = {
+      mode: 'rolling7',
+      startDate: '2026-12-26',
+      endDate: '2027-01-01',
+      rangeLabel: 'Dec 26 – Jan 1',
+      stepGoal: 10000,
+      weeklyAverageSteps: 9825,
+      totalWeeklySteps: 39300,
+      loggedDaysCount: 4,
+      elapsedDaysCount: 7,
+      daysGoalMetCount: 2,
+      days10kMetCount: 2,
+      days: [
+        {
+          date: '2026-12-30',
+          label: 'Wed, Dec 30',
+          shortDay: 'Wed',
+          steps: 7850,
+          source: 'health_connect',
+          goalMet: false,
+          milestone10kMet: false,
+          isToday: false,
+          isFuture: false,
+        },
+        {
+          date: '2026-12-31',
+          label: 'Thu, Dec 31',
+          shortDay: 'Thu',
+          steps: 12450,
+          source: 'health_connect',
+          goalMet: true,
+          milestone10kMet: true,
+          isToday: false,
+          isFuture: false,
+        },
+        {
+          date: '2027-01-01',
+          label: 'Fri, Jan 1',
+          shortDay: 'Fri',
+          steps: 10200,
+          source: 'health_connect',
+          goalMet: true,
+          milestone10kMet: true,
+          isToday: true,
+          isFuture: false,
+        },
+      ],
+    };
+
+    render(
+      <StepsScreen
+        summary={stepsSummary}
+        mode="rolling7"
+        weekOffset={0}
+        isSyncingSteps={false}
+        onChangeMode={vi.fn()}
+        onChangeWeekOffset={vi.fn()}
+        onSyncSteps={vi.fn(async () => {})}
+      />,
+    );
+
+    expect(screen.getByText('Weekly average steps')).toBeInTheDocument();
+    expect(screen.getByText('9,825')).toBeInTheDocument();
+    expect(screen.getByText('Thu, Dec 31')).toBeInTheDocument();
+    expect(screen.getByText('12,450')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('10,000 steps milestone completed on Thu, Dec 31'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps Goal out of BottomNav and opens Goal screen from the top-right profile button', () => {
+    const { unmount } = render(
+      <BottomNav activeTab="today" onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Steps' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Goal' })).not.toBeInTheDocument();
+    unmount();
+
+    render(<HomePage />);
+    const profileBtn = screen.getByRole('button', {
+      name: 'Open goal and profile settings',
+    });
+    fireEvent.click(profileBtn);
+    expect(screen.getByRole('heading', { name: 'Your goal' })).toBeInTheDocument();
   });
 });
