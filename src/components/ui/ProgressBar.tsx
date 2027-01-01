@@ -36,9 +36,12 @@ export function ProgressBar({
             ? { duration: 0 }
             : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
         }
-        style={{ transformOrigin: 'left center' }}
+        style={{
+          transformOrigin: 'left center',
+          backgroundColor: overLimit ? undefined : 'var(--accent-primary)',
+        }}
         className={`h-full w-full rounded-full will-change-transform ${
-          overLimit ? 'bg-rose-400' : 'bg-[#1d4ed8]'
+          overLimit ? 'bg-rose-400' : ''
         }`}
       />
     </div>

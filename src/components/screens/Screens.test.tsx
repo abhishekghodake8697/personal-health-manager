@@ -376,6 +376,21 @@ describe('Screens behavior & requirements', () => {
     unmount();
 
     render(<HomePage />);
+    const themeBtn = screen.getByRole('button', {
+      name: 'Change glass UI theme',
+    });
+    fireEvent.click(themeBtn);
+    expect(screen.getByText('Crimson Ember')).toBeInTheDocument();
+    expect(screen.getByText('Emerald Mist')).toBeInTheDocument();
+    expect(screen.getByText('Royal Violet')).toBeInTheDocument();
+    expect(screen.getByText('Amber Gold')).toBeInTheDocument();
+    expect(screen.getByText('Arctic Cyan')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Emerald Mist' }));
+    expect(
+      document.documentElement.style.getPropertyValue('--accent-primary'),
+    ).toBe('#047857');
+
     const profileBtn = screen.getByRole('button', {
       name: 'Open goal and profile settings',
     });

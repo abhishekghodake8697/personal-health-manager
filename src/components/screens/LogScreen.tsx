@@ -306,7 +306,7 @@ export function LogScreen({
                           <button
                             type="button"
                             onClick={() => handleSaveEdit(entry.id)}
-                            className="inline-flex h-8 items-center gap-1 rounded-[9px] bg-[#1d4ed8] px-2.5 text-[12px] font-semibold text-white"
+                            className="theme-btn-primary inline-flex h-8 items-center gap-1 rounded-[9px] px-2.5 text-[12px] font-semibold"
                           >
                             <Check className="h-3.5 w-3.5" />
                             Save
@@ -319,7 +319,10 @@ export function LogScreen({
                           <p className="truncate text-[14px] font-medium text-white">
                             {entry.foodName || 'Calories'}
                           </p>
-                          <p className="text-[12px] text-[#60a5fa] tabular-nums">
+                          <p
+                            style={{ color: 'var(--accent-light)' }}
+                            className="text-[12px] tabular-nums"
+                          >
                             {entry.calories.toLocaleString('en-US')} kcal
                           </p>
                         </div>
@@ -393,7 +396,7 @@ export function LogScreen({
             <button
               type="button"
               onClick={() => void onRequestStepsPermission()}
-              className="min-h-[38px] flex-1 rounded-[10px] bg-[#1d4ed8] px-3 text-[12px] font-semibold text-white"
+              className="theme-btn-primary min-h-[38px] flex-1 rounded-[10px] px-3 text-[12px] font-semibold"
             >
               Allow Health Connect
             </button>
@@ -422,7 +425,7 @@ export function LogScreen({
             />
             <button
               type="submit"
-              className="h-9 rounded-[10px] bg-[#1d4ed8] px-3.5 text-[13px] font-semibold text-white"
+              className="theme-btn-primary h-9 rounded-[10px] px-3.5 text-[13px] font-semibold"
             >
               Save
             </button>

@@ -191,9 +191,14 @@ export function GoalScreen({
                   key={rate}
                   type="button"
                   onClick={() => setWeeklyLoss(String(rate))}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--accent-primary)' }
+                      : undefined
+                  }
                   className={`h-8 rounded-[9px] text-[12px] font-medium transition-colors tabular-nums ${
                     active
-                      ? 'bg-[#1d4ed8] text-white'
+                      ? 'text-white'
                       : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
                   }`}
                 >
@@ -285,9 +290,14 @@ export function GoalScreen({
                 key={option}
                 type="button"
                 onClick={() => setSex(option)}
+                style={
+                  sex === option
+                    ? { backgroundColor: 'var(--accent-primary)' }
+                    : undefined
+                }
                 className={`h-9 rounded-[10px] text-[13px] font-medium capitalize transition-colors ${
                   sex === option
-                    ? 'bg-[#1d4ed8] text-white'
+                    ? 'text-white'
                     : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
                 }`}
               >
@@ -307,9 +317,14 @@ export function GoalScreen({
                 key={level}
                 type="button"
                 onClick={() => setActivityLevel(level)}
+                style={
+                  activityLevel === level
+                    ? { backgroundColor: 'var(--accent-primary)' }
+                    : undefined
+                }
                 className={`h-8 rounded-[9px] px-2 text-[11px] font-medium transition-colors ${
                   activityLevel === level
-                    ? 'bg-[#1d4ed8] text-white'
+                    ? 'text-white'
                     : 'border border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.09]'
                 }`}
               >
@@ -331,7 +346,10 @@ export function GoalScreen({
         </div>
 
         {preview.atGoalWeight && (
-          <div className="flex items-start gap-2 text-[12px] text-[#60a5fa]">
+          <div
+            style={{ color: 'var(--accent-light)' }}
+            className="flex items-start gap-2 text-[12px]"
+          >
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               At or below goal weight — daily target automatically switches to

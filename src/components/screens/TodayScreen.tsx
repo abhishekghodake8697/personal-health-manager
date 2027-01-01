@@ -72,7 +72,10 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
             </div>
           </div>
           {summary.atGoalWeight ? (
-            <p className="mt-2.5 text-[11px] text-[#60a5fa]">
+            <p
+              style={{ color: 'var(--accent-light)' }}
+              className="mt-2.5 text-[11px]"
+            >
               At goal · maintenance
             </p>
           ) : summary.isFloorClamped ? (
@@ -139,7 +142,10 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
           <p className="text-[13px] font-medium text-white/65">
             Deficit so far today
           </p>
-          <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-[#60a5fa]">
+          <span
+            style={{ color: 'var(--accent-light)' }}
+            className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium"
+          >
             Provisional
           </span>
         </div>
@@ -155,7 +161,10 @@ export function TodayScreen({ summary, weeklyLossKg }: TodayScreenProps) {
         summary.isFloorClamped ||
         summary.atGoalWeight) && (
         <GlassCard delay={0.19} className="!py-3">
-          <div className="flex items-start gap-2 text-[12px] text-[#93c5fd]">
+          <div
+            style={{ color: 'var(--accent-soft)' }}
+            className="flex items-start gap-2 text-[12px]"
+          >
             {summary.atGoalWeight ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (

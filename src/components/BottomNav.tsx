@@ -49,8 +49,9 @@ export function BottomNav({ activeTab, onChange }: BottomNavProps) {
                 />
               )}
               <span
+                style={isActive ? { color: 'var(--accent-light)' } : undefined}
                 className={`relative z-10 transition-colors ${
-                  isActive ? 'text-[#60a5fa]' : 'text-white/75 hover:text-white'
+                  isActive ? '' : 'text-white/75 hover:text-white'
                 }`}
               >
                 {tab.label}

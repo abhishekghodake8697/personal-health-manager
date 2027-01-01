@@ -56,9 +56,14 @@ export function DeficitScreen({
                   onChangeMode(item.id);
                   onChangeWeekOffset(0);
                 }}
+                style={
+                  active
+                    ? { backgroundColor: 'var(--accent-primary)' }
+                    : undefined
+                }
                 className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? 'bg-[#1d4ed8] text-white'
+                    ? 'text-white'
                     : 'text-white/65 hover:text-white'
                 }`}
               >
@@ -107,7 +112,10 @@ export function DeficitScreen({
         </div>
 
         {summary.atGoalWeight ? (
-          <p className="mt-1 text-[12px] text-[#60a5fa]">
+          <p
+            style={{ color: 'var(--accent-light)' }}
+            className="mt-1 text-[12px]"
+          >
             At goal weight · target is maintenance (0 kcal/week)
           </p>
         ) : (
@@ -126,7 +134,10 @@ export function DeficitScreen({
             {mode === 'calendar_week' &&
               weekOffset === 0 &&
               summary.elapsedDaysCount < 7 && (
-                <p className="mt-0.5 text-[11px] text-[#60a5fa] tabular-nums">
+                <p
+                  style={{ color: 'var(--accent-light)' }}
+                  className="mt-0.5 text-[11px] tabular-nums"
+                >
                   Pace through today ({summary.elapsedDaysCount}d):{' '}
                   {summary.expectedDeficitThroughTodayKcal.toLocaleString(
                     'en-US',
@@ -226,7 +237,10 @@ export function DeficitScreen({
                         {day.label}
                       </span>
                       {day.isToday && (
-                        <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[#60a5fa]">
+                        <span
+                          style={{ color: 'var(--accent-light)' }}
+                          className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium"
+                        >
                           Provisional
                         </span>
                       )}
@@ -257,9 +271,14 @@ export function DeficitScreen({
                         </p>
                         {day.varianceKcal !== null && day.targetDeficitKcal > 0 && (
                           <p
+                            style={
+                              day.varianceKcal >= 0
+                                ? { color: 'var(--accent-light)' }
+                                : undefined
+                            }
                             className={`text-[10px] ${
                               day.varianceKcal >= 0
-                                ? 'text-[#60a5fa]'
+                                ? ''
                                 : 'text-amber-300'
                             }`}
                           >

@@ -13,15 +13,18 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { ProgressSummary } from '@/types/tracker';
+import { GlassThemeDefinition, getGlassTheme, DEFAULT_GLASS_THEME } from '@/lib/themes';
 
 interface ProgressScreenProps {
   summary: ProgressSummary;
   goalWeightKg: number;
+  theme?: GlassThemeDefinition;
 }
 
 export function ProgressScreen({
   summary,
   goalWeightKg,
+  theme = getGlassTheme(DEFAULT_GLASS_THEME),
 }: ProgressScreenProps) {
   const [chartMounted, setChartMounted] = useState(false);
   const [showAllWeights, setShowAllWeights] = useState(false);
@@ -111,8 +114,8 @@ export function ProgressScreen({
               >
                 <defs>
                   <linearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2563eb" stopOpacity={0.38} />
-                    <stop offset="100%" stopColor="#2563eb" stopOpacity={0} />
+                    <stop offset="0%" stopColor={theme.chartFill} stopOpacity={0.38} />
+                    <stop offset="100%" stopColor={theme.chartFill} stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <XAxis
@@ -134,27 +137,31 @@ export function ProgressScreen({
                 <Tooltip
                   contentStyle={{
                     backgroundColor: 'rgba(10, 15, 28, 0.94)',
-                    border: '1px solid rgba(191,219,254,0.16)',
+                    border: `1px solid ${theme.cardBorder}`,
                     borderRadius: '10px',
                     fontSize: '12px',
                     color: '#ffffff',
                   }}
-                  labelStyle={{ color: '#60a5fa', fontWeight: 600 }}
+                  labelStyle={{ color: theme.accentLight, fontWeight: 600 }}
                   formatter={(value) => [`${value} kg`, 'Logged weight']}
                 />
                 <Area
                   type="monotone"
                   dataKey="rawWeightKg"
-                  stroke="#3b82f6"
+                  stroke={theme.chartStroke}
                   strokeWidth={2.5}
                   fill="url(#trendArea)"
                   dot={{
                     r: 3,
-                    fill: '#60a5fa',
-                    stroke: '#1d4ed8',
+                    fill: theme.accentLight,
+                    stroke: theme.accentPrimary,
                     strokeWidth: 1.5,
                   }}
-                  activeDot={{ r: 4.5, fill: '#93c5fd', stroke: '#1d4ed8' }}
+                  activeDot={{
+                    r: 4.5,
+                    fill: theme.accentSoft,
+                    stroke: theme.accentPrimary,
+                  }}
                   connectNulls
                   isAnimationActive={false}
                 />
@@ -177,7 +184,8 @@ export function ProgressScreen({
                 <button
                   type="button"
                   onClick={() => setShowAllWeights((v) => !v)}
-                  className="text-[11px] font-medium text-[#60a5fa] hover:underline"
+                  style={{ color: 'var(--accent-light)' }}
+                  className="text-[11px] font-medium hover:underline"
                 >
                   {showAllWeights ? 'Show fewer' : `View all (${recentLogged.length})`}
                 </button>

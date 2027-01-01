@@ -17,12 +17,14 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { DeficitWeekMode, StepsHistorySummary } from '@/types/tracker';
+import { GlassThemeDefinition, getGlassTheme, DEFAULT_GLASS_THEME } from '@/lib/themes';
 
 interface StepsScreenProps {
   summary: StepsHistorySummary;
   mode: DeficitWeekMode;
   weekOffset: number;
   isSyncingSteps: boolean;
+  theme?: GlassThemeDefinition;
   onChangeMode: (mode: DeficitWeekMode) => void;
   onChangeWeekOffset: (offset: number) => void;
   onSyncSteps: () => Promise<void>;
@@ -33,6 +35,7 @@ export function StepsScreen({
   mode,
   weekOffset,
   isSyncingSteps,
+  theme = getGlassTheme(DEFAULT_GLASS_THEME),
   onChangeMode,
   onChangeWeekOffset,
   onSyncSteps,
@@ -83,9 +86,14 @@ export function StepsScreen({
                   onChangeMode(item.id);
                   onChangeWeekOffset(0);
                 }}
+                style={
+                  active
+                    ? { backgroundColor: 'var(--accent-primary)' }
+                    : undefined
+                }
                 className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? 'bg-[#1d4ed8] text-white'
+                    ? 'text-white'
                     : 'text-white/65 hover:text-white'
                 }`}
               >
@@ -191,19 +199,20 @@ export function StepsScreen({
                 />
                 <ReferenceLine
                   y={summary.stepGoal}
-                  stroke="rgba(96, 165, 250, 0.45)"
+                  stroke={theme.accentLight}
+                  strokeOpacity={0.45}
                   strokeDasharray="3 3"
                 />
                 <Tooltip
                   cursor={{ fill: 'rgba(255,255,255,0.05)' }}
                   contentStyle={{
                     backgroundColor: 'rgba(10, 15, 28, 0.94)',
-                    border: '1px solid rgba(191,219,254,0.16)',
+                    border: `1px solid ${theme.cardBorder}`,
                     borderRadius: '10px',
                     fontSize: '12px',
                     color: '#ffffff',
                   }}
-                  labelStyle={{ color: '#60a5fa', fontWeight: 600 }}
+                  labelStyle={{ color: theme.accentLight, fontWeight: 600 }}
                   formatter={(value) => [
                     `${Number(value).toLocaleString('en-US')} steps`,
                     'Steps',
@@ -224,7 +233,7 @@ export function StepsScreen({
                           : entry.milestone10kMet
                             ? '#34d399'
                             : entry.steps > 0
-                              ? '#2563eb'
+                              ? theme.chartFill
                               : 'rgba(255,255,255,0.12)'
                       }
                     />
@@ -301,7 +310,10 @@ export function StepsScreen({
                         {day.label}
                       </span>
                       {day.isToday && (
-                        <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[#60a5fa]">
+                        <span
+                          style={{ color: 'var(--accent-light)' }}
+                          className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium"
+                        >
                           Today
                         </span>
                       )}

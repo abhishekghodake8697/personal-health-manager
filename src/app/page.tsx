@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, User } from 'lucide-react';
 import { BottomNav } from '@/components/BottomNav';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { TodayScreen } from '@/components/screens/TodayScreen';
 import { LogScreen } from '@/components/screens/LogScreen';
 import { DeficitScreen } from '@/components/screens/DeficitScreen';
@@ -11,6 +12,14 @@ import { StepsScreen } from '@/components/screens/StepsScreen';
 import { ProgressScreen } from '@/components/screens/ProgressScreen';
 import { GoalScreen } from '@/components/screens/GoalScreen';
 import { useTrackerStore } from '@/hooks/useTrackerStore';
+import {
+  DEFAULT_GLASS_THEME,
+  GlassThemeId,
+  applyGlassThemeToDocument,
+  getGlassTheme,
+  loadSavedGlassTheme,
+  saveGlassTheme,
+} from '@/lib/themes';
 import { SyncStatus, TabId } from '@/types/tracker';
 
 const SCREEN_TITLES: Record<TabId, string> = {
@@ -32,23 +41,25 @@ function SyncBadge({
   if (status.state === 'unconfigured') return null;
 
   let label = 'Synced';
-  let dotColor = 'bg-emerald-400';
+  let dotClass = 'bg-emerald-400';
+  let dotStyle: { backgroundColor?: string } | undefined;
 
   if (status.state === 'syncing') {
     label = 'Syncing';
-    dotColor = 'bg-[#60a5fa] animate-pulse';
+    dotClass = 'animate-pulse';
+    dotStyle = { backgroundColor: 'var(--accent-light)' };
   } else if (status.state === 'offline_queued') {
     label =
       status.pendingCount > 0
         ? `Queued (${status.pendingCount})`
         : 'Offline';
-    dotColor = 'bg-amber-400';
+    dotClass = 'bg-amber-400';
   } else if (status.state === 'error') {
     label = 'Sync retry';
-    dotColor = 'bg-rose-400';
+    dotClass = 'bg-rose-400';
   } else if (status.state === 'idle') {
     label = 'Ready';
-    dotColor = 'bg-white/40';
+    dotClass = 'bg-white/40';
   }
 
   return (
@@ -58,7 +69,10 @@ function SyncBadge({
       title={status.errorMessage || 'Tap to sync with repository'}
       className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-white/65 hover:bg-white/[0.08] hover:text-white"
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
+      <span
+        style={dotStyle}
+        className={`h-1.5 w-1.5 rounded-full ${dotClass}`}
+      />
       <span>{label}</span>
     </button>
   );
@@ -66,9 +80,30 @@ function SyncBadge({
 
 function TrackerShell() {
   const [activeTab, setActiveTab] = useState<TabId>('today');
+  const [themeId, setThemeId] = useState<GlassThemeId>(DEFAULT_GLASS_THEME);
   const lastMainTabRef = useRef<TabId>('today');
   const prefersReducedMotion = useReducedMotion();
   const store = useTrackerStore(activeTab, setActiveTab);
+
+  const activeTheme = useMemo(() => getGlassTheme(themeId), [themeId]);
+
+  useEffect(() => {
+    let active = true;
+    void loadSavedGlassTheme().then((saved) => {
+      if (!active) return;
+      setThemeId(saved);
+      applyGlassThemeToDocument(saved);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleChangeTheme(next: GlassThemeId) {
+    setThemeId(next);
+    applyGlassThemeToDocument(next);
+    void saveGlassTheme(next);
+  }
 
   function handleSelectTab(next: TabId) {
     if (next !== 'goal') {
@@ -113,10 +148,14 @@ function TrackerShell() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <SyncBadge
             status={store.syncStatus}
             onRetry={() => void store.retrySync()}
+          />
+          <ThemeSwitcher
+            activeTheme={themeId}
+            onSelectTheme={handleChangeTheme}
           />
           <motion.button
             type="button"
@@ -124,9 +163,18 @@ function TrackerShell() {
             whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
             aria-label="Open goal and profile settings"
             aria-pressed={isGoalOpen}
+            style={
+              isGoalOpen
+                ? {
+                    borderColor: activeTheme.accentLight,
+                    backgroundColor: activeTheme.accentGlow,
+                    color: activeTheme.accentLight,
+                  }
+                : undefined
+            }
             className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl transition-colors ${
               isGoalOpen
-                ? 'border-[#60a5fa]/60 bg-[#1d4ed8]/35 text-[#60a5fa]'
+                ? ''
                 : 'border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/[0.12] hover:text-white'
             }`}
           >
@@ -195,6 +243,7 @@ function TrackerShell() {
                 mode={store.stepsMode}
                 weekOffset={store.stepsWeekOffset}
                 isSyncingSteps={store.isSyncingSteps}
+                theme={activeTheme}
                 onChangeMode={store.setStepsMode}
                 onChangeWeekOffset={store.setStepsWeekOffset}
                 onSyncSteps={store.syncSteps}
@@ -205,6 +254,7 @@ function TrackerShell() {
               <ProgressScreen
                 summary={store.progressSummary}
                 goalWeightKg={store.profile.goalWeightKg}
+                theme={activeTheme}
               />
             )}
 
