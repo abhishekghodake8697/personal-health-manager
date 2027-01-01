@@ -385,11 +385,12 @@ describe('Screens behavior & requirements', () => {
     expect(screen.getByText('Royal Violet')).toBeInTheDocument();
     expect(screen.getByText('Amber Gold')).toBeInTheDocument();
     expect(screen.getByText('Arctic Cyan')).toBeInTheDocument();
+    expect(screen.getByText('Neutral Gray')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Emerald Mist' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Neutral Gray' }));
     expect(
       document.documentElement.style.getPropertyValue('--accent-primary'),
-    ).toBe('#047857');
+    ).toBe('#52525b');
 
     const profileBtn = screen.getByRole('button', {
       name: 'Open goal and profile settings',

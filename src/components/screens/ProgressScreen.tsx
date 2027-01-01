@@ -136,13 +136,15 @@ export function ProgressScreen({
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'rgba(10, 15, 28, 0.94)',
+                    backgroundColor: 'rgba(14, 18, 30, 0.96)',
                     border: `1px solid ${theme.cardBorder}`,
                     borderRadius: '10px',
                     fontSize: '12px',
                     color: '#ffffff',
+                    boxShadow: '0 10px 26px rgba(0, 0, 0, 0.5)',
                   }}
                   labelStyle={{ color: theme.accentLight, fontWeight: 600 }}
+                  itemStyle={{ color: '#ffffff', fontWeight: 500 }}
                   formatter={(value) => [`${value} kg`, 'Logged weight']}
                 />
                 <Area

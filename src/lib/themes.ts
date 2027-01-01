@@ -7,7 +7,8 @@ export type GlassThemeId =
   | 'emerald'
   | 'violet'
   | 'amber'
-  | 'cyan';
+  | 'cyan'
+  | 'slate';
 
 export interface GlassThemeDefinition {
   id: GlassThemeId;
@@ -180,6 +181,30 @@ export const GLASS_THEMES: GlassThemeDefinition[] = [
     inputBg: 'rgba(7, 16, 22, 0.58)',
     inputBgFocus: 'rgba(10, 21, 28, 0.76)',
     inputBorderFocus: 'rgba(34, 211, 238, 0.72)',
+  },
+  {
+    id: 'slate',
+    name: 'Neutral Gray',
+    bgBase: '#08090b',
+    accentPrimary: '#52525b',
+    accentPrimaryHover: '#3f3f46',
+    accentLight: '#d4d4d8',
+    accentSoft: '#f4f4f5',
+    accentGlow: 'rgba(161, 161, 170, 0.28)',
+    chartStroke: '#d4d4d8',
+    chartFill: '#71717a',
+    ambient1: 'rgba(161, 161, 170, 0.28)',
+    ambient2: 'rgba(113, 113, 122, 0.24)',
+    ambient3: 'rgba(82, 82, 91, 0.26)',
+    ambient4: 'rgba(161, 161, 170, 0.20)',
+    cardTintBottom: 'rgba(24, 24, 27, 0.48)',
+    cardBorder: 'rgba(244, 244, 245, 0.16)',
+    cardBottomGlow: 'rgba(255, 255, 255, 0.05)',
+    dockTintBottom: 'rgba(24, 24, 27, 0.70)',
+    dockBorder: 'rgba(244, 244, 245, 0.18)',
+    inputBg: 'rgba(14, 14, 18, 0.58)',
+    inputBgFocus: 'rgba(20, 20, 26, 0.76)',
+    inputBorderFocus: 'rgba(212, 212, 216, 0.72)',
   },
 ];
 

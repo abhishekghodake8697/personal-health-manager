@@ -93,8 +93,11 @@ export function ThemeSwitcher({
               Glass Theme
             </p>
             <div className="grid grid-cols-2 gap-1.5">
-              {GLASS_THEMES.map((theme) => {
+              {GLASS_THEMES.map((theme, idx) => {
                 const selected = theme.id === activeTheme;
+                const spanFull =
+                  GLASS_THEMES.length % 2 === 1 &&
+                  idx === GLASS_THEMES.length - 1;
                 return (
                   <button
                     key={theme.id}
@@ -114,6 +117,8 @@ export function ThemeSwitcher({
                         : undefined
                     }
                     className={`flex items-center justify-between gap-1.5 rounded-[12px] border px-2 py-2 text-left text-[11px] font-medium transition-colors ${
+                      spanFull ? 'col-span-2' : ''
+                    } ${
                       selected
                         ? 'text-white'
                         : 'border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.08] hover:text-white'

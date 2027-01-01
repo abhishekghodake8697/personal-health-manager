@@ -204,15 +204,23 @@ export function StepsScreen({
                   strokeDasharray="3 3"
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                  cursor={{ fill: 'rgba(255,255,255,0.08)' }}
                   contentStyle={{
-                    backgroundColor: 'rgba(10, 15, 28, 0.94)',
+                    backgroundColor: 'rgba(14, 18, 30, 0.96)',
                     border: `1px solid ${theme.cardBorder}`,
                     borderRadius: '10px',
                     fontSize: '12px',
                     color: '#ffffff',
+                    boxShadow: '0 10px 26px rgba(0, 0, 0, 0.5)',
                   }}
                   labelStyle={{ color: theme.accentLight, fontWeight: 600 }}
+                  itemStyle={{ color: '#ffffff', fontWeight: 500 }}
+                  labelFormatter={(_label, payload) => {
+                    const row = payload?.[0]?.payload as
+                      | { label?: string }
+                      | undefined;
+                    return row?.label ?? String(_label);
+                  }}
                   formatter={(value) => [
                     `${Number(value).toLocaleString('en-US')} steps`,
                     'Steps',
