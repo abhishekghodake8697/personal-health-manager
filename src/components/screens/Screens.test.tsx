@@ -408,6 +408,7 @@ describe('Screens behavior & requirements', () => {
         sex: 'male',
         age: 30,
         heightCm: 178,
+        startingWeightKg: 84,
         currentWeightKg: 82,
         goalWeightKg: 75,
         weeklyLossKg: 0.5,
